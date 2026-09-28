@@ -1,7 +1,8 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { deviceWorkflowApi } from "../api/device-workflow-api";
-import { workflowError } from "../domain/errors";
+import { workflowError } from "../presentation/errors";
 import type { Choice } from "../domain/types";
 export function useChoices(kind: "organizations" | "patients", onChange: (id: string) => void) {
   const [search, setSearch] = useState("");

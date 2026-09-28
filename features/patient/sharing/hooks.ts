@@ -1,9 +1,11 @@
 "use client";
+import { sharingApi } from "@/features/sharing/api";
+
 import { useEffect, useState } from "react";
 
-import { endUserApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
-import type { RecipientType, Share, ShareRecipient } from "@/lib/types.api";
+import type { RecipientType, Share, ShareRecipient } from "@/features/sharing/contracts";
 
 export function usePatientSharingModel() {
   const [shares, setShares] = useState<Share[]>([]);
@@ -14,7 +16,7 @@ export function usePatientSharingModel() {
     setLoading(true);
     setError(null);
     try {
-      const { shares } = await endUserApi.listMyShares();
+      const { shares } = await sharingApi.listMyShares();
       setShares(shares);
     } catch (err) {
       setError((err as ApiError).message || "Could not load shares.");
@@ -28,7 +30,7 @@ export function usePatientSharingModel() {
   async function revoke(id: string) {
     if (!confirm("Revoke this recipient's access? They will lose data access immediately.")) return;
     try {
-      await endUserApi.revokeShare(id);
+      await sharingApi.revokeShare(id);
       setShares((s) => s.map((x) => (x.id === id ? { ...x, status: "revoked" } : x)));
     } catch (err) {
       alert((err as ApiError).message || "Could not revoke share.");
@@ -57,7 +59,7 @@ export function useInviteModalModel({
     if (!type) return;
     setLoadingRecipients(true);
     setError(null);
-    endUserApi
+    sharingApi
       .listShareRecipients(type)
       .then(({ recipients }) => setRecipients(recipients))
       .catch((err) => setError((err as ApiError).message || "Could not load recipients."))
@@ -69,7 +71,7 @@ export function useInviteModalModel({
     setSubmitting(true);
     setError(null);
     try {
-      const share = await endUserApi.createShare({ recipientId, validTill });
+      const share = await sharingApi.createShare({ recipientId, validTill });
       onCreated(share);
     } catch (err) {
       setError((err as ApiError).message || "Could not create share.");

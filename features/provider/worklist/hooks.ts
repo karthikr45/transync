@@ -1,8 +1,14 @@
 "use client";
+import { providerWorklistApi } from "@/features/provider/worklist/api";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
-import type { ProviderWorklistResult, WorklistCategory, WorklistItem } from "@/lib/types.api";
+import { ApiError } from "@/lib/http/errors";
+import type {
+  ProviderWorklistResult,
+  WorklistCategory,
+  WorklistItem,
+} from "@/features/provider/worklist/contracts";
 import { PAGE_SIZE, CategoryMeta } from "./model";
 
 export function useProviderWorklistModel() {
@@ -23,7 +29,9 @@ export function useProviderWorklistModel() {
       setLoading(true);
       setError(null);
       try {
-        setData(await homeCareApi.providerWorklist({ limit: PAGE_SIZE, offset: nextOffset }));
+        setData(
+          await providerWorklistApi.providerWorklist({ limit: PAGE_SIZE, offset: nextOffset }),
+        );
       } catch (err) {
         setError((err as ApiError).message || "Could not load worklist.");
       } finally {

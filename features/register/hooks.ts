@@ -1,11 +1,12 @@
 "use client";
+import { identityApi } from "@/features/identity/api";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 import { getTimeZoneName } from "@/lib/timezone";
-import type { UserType, RegisterDto } from "@/lib/types.api";
+import type { UserType, RegisterDto } from "@/features/identity/contracts";
 import { AccountType, Form, blank } from "./model";
 
 export function useRegisterInnerModel() {
@@ -46,7 +47,7 @@ export function useRegisterInnerModel() {
     };
     setSubmitting(true);
     try {
-      await homeCareApi.register(dto);
+      await identityApi.register(dto);
       setStep(4);
     } catch (e) {
       const err = e as ApiError;

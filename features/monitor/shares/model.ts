@@ -1,4 +1,4 @@
-import type { ShareStatus } from "@/lib/types.api";
+import type { ShareStatus } from "@/features/sharing/contracts";
 export function badgeFor(status: ShareStatus): string {
   switch (status) {
     case "accepted":

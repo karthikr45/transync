@@ -1,4 +1,5 @@
 "use client";
+
 import UiButton from "@/components/ui/Button";
 import UiInput from "@/components/ui/Input";
 import UiSelect from "@/components/ui/Select";
@@ -10,7 +11,13 @@ import PageHeader from "@/components/PageHeader";
 import { formatDateTime } from "@/lib/format";
 import type { WorkflowArea } from "../domain/types";
 import { outcomeLabel } from "../domain/serials";
-import { columns, titles, descriptions, statuses, type Mode } from "../domain/directory-config";
+import {
+  columns,
+  titles,
+  descriptions,
+  statuses,
+  type Mode,
+} from "../presentation/directory-config";
 import { useWorkflowDirectory } from "../hooks/use-workflow-directory";
 import { ErrorNotice } from "./error-notice";
 import { WorkflowActionForm as ActionForm } from "./workflow-action-form";

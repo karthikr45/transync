@@ -1,9 +1,11 @@
 "use client";
+import { sharingApi } from "@/features/sharing/api";
+
 import { useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
-import type { IncomingShare } from "@/lib/types.api";
+import type { IncomingShare } from "@/features/sharing/contracts";
 
 export function useMonitorSharesModel() {
   const [pending, setPending] = useState<IncomingShare[]>([]);
@@ -15,7 +17,7 @@ export function useMonitorSharesModel() {
     setLoading(true);
     setError(null);
     try {
-      const { pending, shares } = await homeCareApi.listIncomingShares();
+      const { pending, shares } = await sharingApi.listIncomingShares();
       setPending(pending);
       setDecided(shares);
     } catch (err) {
@@ -30,8 +32,8 @@ export function useMonitorSharesModel() {
   async function decide(id: string, action: "accept" | "decline") {
     setBusyId(id);
     try {
-      if (action === "accept") await homeCareApi.acceptShare(id);
-      else await homeCareApi.declineShare(id);
+      if (action === "accept") await sharingApi.acceptShare(id);
+      else await sharingApi.declineShare(id);
       const row = pending.find((p) => p.id === id);
       if (row) {
         const next: IncomingShare = {

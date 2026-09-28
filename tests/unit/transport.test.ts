@@ -3,17 +3,20 @@ const session = vi.hoisted(() => ({
   token: "old" as string | null,
   refresh: "refresh" as string | null,
 }));
-vi.mock("@/lib/env", () => ({ API_BASE_URL: "https://api.example.test" }));
-vi.mock("@/lib/auth", () => ({
-  getToken: () => session.token,
-  getRefreshToken: () => session.refresh,
-  getUserKind: () => "home-care",
-  getCurrentUser: () => ({ id: "user" }),
-  getCurrentEndUser: () => null,
-  setSession: (token: string, refresh: string) => Object.assign(session, { token, refresh }),
-  clearSession: () => Object.assign(session, { token: null, refresh: null }),
-}));
-import { apiFetch } from "@/lib/http/client";
+import { createHttpClient } from "@/lib/http/create-client";
+const apiFetch = createHttpClient({
+  baseUrl: "https://api.example.test",
+  session: {
+    accessToken: () => session.token,
+    refreshToken: () => session.refresh,
+    clear: () => Object.assign(session, { token: null, refresh: null }),
+    replaceTokens: (old, refresh, token, nextRefresh) => {
+      if (session.token !== old || session.refresh !== refresh) return false;
+      Object.assign(session, { token, refresh: nextRefresh });
+      return true;
+    },
+  },
+});
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 beforeEach(() => Object.assign(session, { token: "old", refresh: "refresh" }));
 afterEach(() => {

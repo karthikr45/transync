@@ -1,6 +1,6 @@
 "use client";
 
-import type { EventGraphDto } from "@/lib/types.api";
+import type { EventGraphDto } from "@/features/reports/contracts";
 
 type Tone = "brand" | "amber" | "green" | "slate";
 

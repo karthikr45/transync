@@ -1,9 +1,11 @@
 "use client";
+import { providerDashboardApi } from "@/features/provider/dashboard/api";
+
 import { useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
-import type { ProviderDashboardResult } from "@/lib/types.api";
+import type { ProviderDashboardResult } from "@/features/provider/dashboard/contracts";
 
 export function useProviderDashboardModel() {
   const [data, setData] = useState<ProviderDashboardResult | null>(null);
@@ -13,7 +15,7 @@ export function useProviderDashboardModel() {
     setLoading(true);
     setError(null);
     try {
-      setData(await homeCareApi.providerDashboard());
+      setData(await providerDashboardApi.providerDashboard());
     } catch (err) {
       setError((err as ApiError).message || "Could not load dashboard.");
     } finally {

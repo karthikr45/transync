@@ -1,7 +1,8 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { deviceWorkflowApi } from "../api/device-workflow-api";
-import { workflowError } from "../domain/errors";
+import { workflowError } from "../presentation/errors";
 import type { WorkflowContext } from "../domain/types";
 export function useWorkflowContext() {
   const [context, setContext] = useState<WorkflowContext | null>(null);

@@ -1,14 +1,16 @@
 "use client";
+import type { DirectoryRow } from "@/features/device-management/presentation/directory-row";
+
 import { buildWorkflowCommand } from "../domain/commands";
 import { useState } from "react";
 import { outcomeLabel } from "../domain/serials";
-import { workflowError } from "../domain/errors";
-import type { WorkflowRow, WorkflowArea } from "../domain/types";
-import type { FormKind } from "../domain/directory-config";
+import { workflowError } from "../presentation/errors";
+import type { WorkflowArea } from "../domain/types";
+import type { FormKind } from "../presentation/directory-config";
 import { useMutation } from "./use-mutation";
 export function useWorkflowAction(
   kind: FormKind,
-  row: WorkflowRow | undefined,
+  row: DirectoryRow | undefined,
   area: WorkflowArea,
   onDone: (message: string) => void,
 ) {

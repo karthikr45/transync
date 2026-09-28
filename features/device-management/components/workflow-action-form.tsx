@@ -1,10 +1,12 @@
 "use client";
+import type { DirectoryRow } from "@/features/device-management/presentation/directory-row";
+
 import UiTextarea from "@/components/ui/Textarea";
 import UiInput from "@/components/ui/Input";
 import UiButton from "@/components/ui/Button";
 
-import type { WorkflowRow, WorkflowArea } from "../domain/types";
-import type { FormKind } from "../domain/directory-config";
+import type { WorkflowArea } from "../domain/types";
+import type { FormKind } from "../presentation/directory-config";
 import { ChoicePicker } from "./choice-picker";
 import { ErrorNotice } from "./error-notice";
 import { useWorkflowAction } from "../hooks/use-workflow-action";
@@ -16,7 +18,7 @@ export function WorkflowActionForm({
   onDone,
 }: {
   kind: FormKind;
-  row?: WorkflowRow;
+  row?: DirectoryRow;
   area: WorkflowArea;
   onCancel: () => void;
   onDone: (message: string) => void;

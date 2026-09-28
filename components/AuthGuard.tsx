@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getCurrentEndUser, getCurrentUser, getUserKind } from "@/lib/auth";
-import type { UserType } from "@/lib/types.api";
+import type { UserType } from "@/features/identity/contracts";
 
 type Props = {
   requireKind: "home-care" | "end-user";

@@ -1,15 +1,17 @@
 "use client";
+import { adminDashboardApi } from "@/features/admin/dashboard/api";
+import { approvalsApi } from "@/features/admin/approvals/api";
 
 import { useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
 import type {
   AdminActivityEntry,
   AdminDashboardResult,
-  AccountUser,
   MarketsResponse,
-} from "@/lib/types.api";
+} from "@/features/admin/dashboard/contracts";
+import type { AccountUser } from "@/features/identity/contracts";
 
 export function useSuperAdminDashboardModel() {
   const [metrics, setMetrics] = useState<AdminDashboardResult | null>(null);
@@ -23,10 +25,10 @@ export function useSuperAdminDashboardModel() {
     setError(null);
     try {
       const [m, p, a, mk] = await Promise.allSettled([
-        homeCareApi.adminDashboard(),
-        homeCareApi.listPending(),
-        homeCareApi.adminRecentActivity({ limit: 8 }),
-        homeCareApi.markets(),
+        adminDashboardApi.adminDashboard(),
+        approvalsApi.listPending(),
+        adminDashboardApi.adminRecentActivity({ limit: 8 }),
+        adminDashboardApi.markets(),
       ]);
       if (m.status === "fulfilled") setMetrics(m.value);
       else throw m.reason;

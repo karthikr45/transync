@@ -16,7 +16,15 @@ it("rejects incomplete serial verification instead of enabling claim", async () 
   await expect(deviceWorkflowApi.check(["A", "B"])).rejects.toThrow("every serial");
 });
 it("rejects inconsistent pagination and duplicate row identities", async () => {
-  fetchMock.mockResolvedValue({ items: [{ id: "1" }, { id: "1" }], page: 1, limit: 25, total: 2 });
+  fetchMock.mockResolvedValue({
+    items: [
+      { id: "1", serial: "A", model: "Mini", status: "available" },
+      { id: "1", serial: "A", model: "Mini", status: "available" },
+    ],
+    page: 1,
+    limit: 25,
+    total: 2,
+  });
   await expect(deviceWorkflowApi.list("registry", { page: 1, limit: 25 })).rejects.toThrow(
     "pagination",
   );

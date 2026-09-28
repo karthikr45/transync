@@ -1,4 +1,4 @@
-import type { WorklistAction } from "@/lib/types.api";
+import type { WorklistAction } from "@/features/provider/worklist/contracts";
 export const PAGE_SIZE = 25;
 
 export type CategoryMeta = {

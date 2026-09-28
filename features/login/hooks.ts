@@ -1,9 +1,10 @@
 "use client";
+import { identityApi } from "@/features/identity/api";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { homeCareApi, endUserApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 import { destinationForUser, setSession } from "@/lib/auth";
 
 import { Kind } from "./model";
@@ -34,11 +35,11 @@ export function useLoginInnerModel() {
     setSubmitting(true);
     try {
       if (kind === "patient") {
-        const eu = await endUserApi.login({ email, password });
+        const eu = await identityApi.patientLogin({ email, password });
         setSession(eu.token, eu.refreshToken, eu, "end-user");
         safeRedirect("/patient/dashboard");
       } else {
-        const { token, refreshToken, user } = await homeCareApi.login({ email, password });
+        const { token, refreshToken, user } = await identityApi.login({ email, password });
         setSession(token, refreshToken, user, "home-care");
         safeRedirect(destinationForUser(user));
       }

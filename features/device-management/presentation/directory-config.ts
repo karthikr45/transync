@@ -1,19 +1,10 @@
-import type { Permission, WorkflowArea, WorkflowRow } from "./types";
+import type { DirectoryRow } from "@/features/device-management/presentation/directory-row";
+
+import type { Permission, WorkflowArea } from "../domain/types";
 export type Mode = "admin" | "provider";
-export type FormKind =
-  | "import"
-  | "allocate"
-  | "request"
-  | "transfer"
-  | "approve"
-  | "reject"
-  | "release"
-  | "accept"
-  | "assign"
-  | "return"
-  | "restrict"
-  | "retire";
-export type Column = { label: string; key: keyof WorkflowRow; date?: boolean };
+import type { FormKind } from "../domain/commands";
+export type { FormKind } from "../domain/commands";
+export type Column = { label: string; key: keyof DirectoryRow; date?: boolean };
 export const columns: Record<WorkflowArea, Column[]> = {
   registry: [
     { label: "Serial", key: "serial" },

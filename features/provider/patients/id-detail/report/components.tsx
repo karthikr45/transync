@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format";
-import type { ComplianceReportResult } from "@/lib/types.api";
+import type { ComplianceReportResult } from "@/features/reports/contracts";
 import { DASH, num, intOrDash, boolOrDash, strOrDash } from "./model";
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

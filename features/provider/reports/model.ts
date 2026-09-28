@@ -1,4 +1,4 @@
-import type { ComplianceWindow } from "@/lib/types.api";
+import type { ComplianceWindow } from "@/features/provider/reports/contracts";
 export const PAGE_SIZE = 50;
 
 export const WINDOWS: { id: ComplianceWindow; label: string }[] = [

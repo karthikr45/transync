@@ -9,7 +9,7 @@ function documentPath(id: string, action: "update" | "delete") {
 export const metadataApi = {
   async read(signal?: AbortSignal) {
     // Admin reads use the current session. Public signup keeps its existing public service.
-    return parseMetadata(await apiFetch<unknown>("/metadata", { signal }));
+    return parseMetadata(await apiFetch("/metadata", { signal }));
   },
   async assertCurrent(original: MetadataDocument | null) {
     const current = await metadataApi.read();
@@ -21,13 +21,13 @@ export const metadataApi = {
   },
   async save(original: MetadataDocument | null, payload: MetadataPayload) {
     await metadataApi.assertCurrent(original);
-    await apiFetch<unknown>(
-      original ? documentPath(original._id ?? "", "update") : "/metadata/save",
-      { method: original ? "PATCH" : "POST", body: JSON.stringify(payload) },
-    );
+    await apiFetch(original ? documentPath(original._id ?? "", "update") : "/metadata/save", {
+      method: original ? "PATCH" : "POST",
+      body: JSON.stringify(payload),
+    });
   },
   async remove(original: MetadataDocument) {
     await metadataApi.assertCurrent(original);
-    await apiFetch<unknown>(documentPath(original._id ?? "", "delete"), { method: "DELETE" });
+    await apiFetch(documentPath(original._id ?? "", "delete"), { method: "DELETE" });
   },
 };

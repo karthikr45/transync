@@ -1,11 +1,13 @@
-// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
 "use client";
+
+// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
+
 import UiButton from "@/components/ui/Button";
 
 import PageHeader from "@/components/PageHeader";
 import { RefreshCw, Check, AlertTriangle } from "lucide-react";
 
-import type { WorklistCategory } from "@/lib/types.api";
+import type { WorklistCategory } from "@/features/provider/worklist/contracts";
 import { PAGE_SIZE, ACTION_LABEL } from "./model";
 import { CATEGORIES } from "./components";
 

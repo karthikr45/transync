@@ -1,22 +1,23 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePatientProfile } from "@/features/identity/hooks/use-patient-profile";
+import { reportsApi } from "@/features/reports/api";
 
-import { endUserApi, ApiError } from "@/lib/api";
-import { getCurrentEndUser, getRefreshToken, setSession } from "@/lib/auth";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { ApiError } from "@/lib/http/errors";
 
 import { getTimeZoneName, getTimeZoneOffset } from "@/lib/timezone";
 import type {
   DataBySessionResult,
-  EndUser,
   LastSyncResult,
   SessionQuery,
   SessionWindow,
-} from "@/lib/types.api";
+} from "@/features/reports/contracts";
+
 import { normaliseBarChart, Charts, EMPTY_CHARTS } from "./model";
 
 export function usePatientDashboardModel() {
-  const [user, setUser] = useState<EndUser | null>(null);
-  const [ready, setReady] = useState(false);
+  const { user, ready } = usePatientProfile();
   const [session, setSessionWindow] = useState<SessionWindow>(1);
   const [data, setData] = useState<DataBySessionResult | null>(null);
   const [sync, setSync] = useState<LastSyncResult | null>(null);
@@ -24,28 +25,7 @@ export function usePatientDashboardModel() {
   const [loading, setLoading] = useState(false);
   const [chartsLoading, setChartsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const cached = getCurrentEndUser();
-    setUser(cached);
-    setReady(true);
-    if (!cached?.email) return;
-    endUserApi
-      .getByEmail(cached.email)
-      .then((fresh) => {
-        const merged: EndUser = {
-          ...cached,
-          ...fresh,
-          deviceId: fresh.deviceId || cached.deviceId,
-          token: cached.token,
-          refreshToken: cached.refreshToken ?? getRefreshToken() ?? "",
-        };
-        setUser(merged);
-        setSession(merged.token, merged.refreshToken, merged, "end-user");
-      })
-      .catch(() => {
-        /* keep cached user; surface errors only when the data call fails */
-      });
-  }, []);
+
   const baseQuery = useMemo<SessionQuery | null>(() => {
     if (!user?.email || !user?.deviceId) return null;
     return {
@@ -56,34 +36,46 @@ export function usePatientDashboardModel() {
       timeZoneName: getTimeZoneName(),
     };
   }, [user, session]);
+  const pending = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     if (!baseQuery) return;
     setLoading(true);
+    setData(null);
     setChartsLoading(true);
+    setSync(null);
+    setCharts(EMPTY_CHARTS);
     setError(null);
     try {
       const [d, s] = await Promise.allSettled([
-        endUserApi.getDataBySession(baseQuery),
-        endUserApi.getLastSyncDate({ email: baseQuery.email, deviceId: baseQuery.deviceId }),
+        reportsApi.getDataBySession(baseQuery, controller.signal),
+        reportsApi.getLastSyncDate(
+          { email: baseQuery.email, deviceId: baseQuery.deviceId },
+          controller.signal,
+        ),
       ]);
+      if (controller.signal.aborted) return;
       if (d.status === "fulfilled") setData(d.value);
       else throw d.reason;
       if (s.status === "fulfilled") setSync(s.value);
     } catch (e) {
-      setError((e as ApiError).message || "Failed to load data.");
+      if (!controller.signal.aborted) setError((e as ApiError).message || "Failed to load data.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
 
     // Fire all five trend charts in parallel; failures degrade to empty arrays.
     try {
       const [usage, leak, ahi, sleep, mask] = await Promise.allSettled([
-        endUserApi.getAverageTime(baseQuery),
-        endUserApi.getAverageLeak(baseQuery),
-        endUserApi.getAverageAHI(baseQuery),
-        endUserApi.getAverageSleepScore(baseQuery),
-        endUserApi.getAverageMaskRemoved(baseQuery),
+        reportsApi.getAverageTime(baseQuery, controller.signal),
+        reportsApi.getAverageLeak(baseQuery, controller.signal),
+        reportsApi.getAverageAHI(baseQuery, controller.signal),
+        reportsApi.getAverageSleepScore(baseQuery, controller.signal),
+        reportsApi.getAverageMaskRemoved(baseQuery, controller.signal),
       ]);
+      if (controller.signal.aborted) return;
       setCharts({
         usage: usage.status === "fulfilled" ? normaliseBarChart(usage.value) : [],
         leak: leak.status === "fulfilled" ? normaliseBarChart(leak.value) : [],
@@ -92,11 +84,12 @@ export function usePatientDashboardModel() {
         mask: mask.status === "fulfilled" ? normaliseBarChart(mask.value) : [],
       });
     } finally {
-      setChartsLoading(false);
+      if (!controller.signal.aborted) setChartsLoading(false);
     }
   }, [baseQuery]);
   useEffect(() => {
-    load();
+    void load();
+    return () => pending.current?.abort();
   }, [load]);
   const first = user?.firstName || user?.email.split("@")[0] || "";
   return {

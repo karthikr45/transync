@@ -1,76 +1,45 @@
+import type { z } from "zod";
+import type {
+  permissionSchema,
+  contextSchema,
+  choiceSchema,
+  serialResultSchema,
+  claimCheckSchema,
+  mutationResultSchema,
+  registryRowSchema,
+  allocationRowSchema,
+  inventoryRowSchema,
+  claimRequestRowSchema,
+  transferRowSchema,
+  auditRowSchema,
+} from "./schemas";
+
 export type WorkflowArea =
   "registry" | "allocations" | "inventory" | "claim-requests" | "transfers" | "audit";
-export type Permission =
-  | "registry:write"
-  | "allocations:write"
-  | "claims:write"
-  | "claims:review"
-  | "transfers:write"
-  | "transfers:review"
-  | "assignments:write";
-export interface WorkflowContext {
-  contractVersion: 1;
-  organizationId: string | null;
-  permissions: Permission[];
-}
+export type Permission = z.infer<typeof permissionSchema>;
+export type WorkflowContext = z.infer<typeof contextSchema>;
 export interface PageResult<T> {
   items: T[];
   total: number;
   page: number;
   limit: number;
 }
-export interface Choice {
-  id: string;
-  name: string;
-  detail?: string;
-}
-export interface WorkflowRow {
-  id: string;
-  serial?: string;
-  serials?: string[];
-  model?: string;
-  status?: string;
-  organizationName?: string;
-  sourceOrganizationName?: string;
-  targetOrganizationName?: string;
-  patientName?: string;
-  reference?: string;
-  reason?: string;
-  reviewReason?: string;
-  requestedAt?: string;
-  updatedAt?: string;
-  effectiveAt?: string;
-  actorName?: string;
-  action?: string;
-  previousStatus?: string;
-  newStatus?: string;
-  allowedActions?: (
-    "approve" | "reject" | "release" | "accept" | "assign" | "return" | "restrict" | "retire"
-  )[];
-}
-export type ClaimOutcome =
-  | "eligible"
-  | "claimed"
-  | "already_added"
-  | "approval_required"
-  | "transfer_required"
-  | "invalid"
-  | "restricted"
-  | "registered"
-  | "already_registered"
-  | "allocated"
-  | "rejected";
-export interface SerialResult {
-  serial: string;
-  outcome: ClaimOutcome;
-  message: string;
-}
-export interface ClaimCheck {
-  validationId: string;
-  expiresAt: string;
-  results: SerialResult[];
-}
-export interface MutationResult {
-  message: string;
-  results?: SerialResult[];
-}
+export type Choice = z.infer<typeof choiceSchema>;
+/** Validated domain records retain their area-specific required fields. */
+export type RegistryRecord = z.infer<typeof registryRowSchema>;
+export type AllocationRecord = z.infer<typeof allocationRowSchema>;
+export type InventoryRecord = z.infer<typeof inventoryRowSchema>;
+export type ClaimRequestRecord = z.infer<typeof claimRequestRowSchema>;
+export type TransferRecord = z.infer<typeof transferRowSchema>;
+export type AuditRecord = z.infer<typeof auditRowSchema>;
+export type WorkflowRecord =
+  | RegistryRecord
+  | AllocationRecord
+  | InventoryRecord
+  | ClaimRequestRecord
+  | TransferRecord
+  | AuditRecord;
+export type SerialResult = z.infer<typeof serialResultSchema>;
+export type ClaimOutcome = SerialResult["outcome"];
+export type ClaimCheck = z.infer<typeof claimCheckSchema>;
+export type MutationResult = z.infer<typeof mutationResultSchema>;

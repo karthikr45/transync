@@ -1,5 +1,7 @@
-// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
 "use client";
+
+// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
+
 import UiInput from "@/components/ui/Input";
 import UiSelect from "@/components/ui/Select";
 import UiButton from "@/components/ui/Button";

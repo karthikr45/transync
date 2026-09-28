@@ -1,4 +1,4 @@
-import type { EventGraphDto, SessionWindow } from "@/lib/types.api";
+import type { EventGraphDto, SessionWindow } from "@/features/reports/contracts";
 export const SESSIONS: { id: SessionWindow; label: string }[] = [
   { id: 0, label: "Last 24 Hours" },
   { id: 1, label: "7 Days" },

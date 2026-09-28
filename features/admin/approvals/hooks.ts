@@ -1,9 +1,11 @@
 "use client";
+import { approvalsApi } from "@/features/admin/approvals/api";
+
 import { useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
-import type { AccountUser } from "@/lib/types.api";
+import type { AccountUser } from "@/features/identity/contracts";
 
 export function useAdminApprovalsModel() {
   const [regs, setRegs] = useState<AccountUser[]>([]);
@@ -17,7 +19,7 @@ export function useAdminApprovalsModel() {
     setLoading(true);
     setError(null);
     try {
-      const data = await homeCareApi.listPending();
+      const data = await approvalsApi.listPending();
       setRegs(data);
     } catch (e) {
       setError((e as ApiError).message || "Failed to load pending registrations.");
@@ -31,7 +33,7 @@ export function useAdminApprovalsModel() {
   async function doApprove(id: string) {
     setActing(id);
     try {
-      await homeCareApi.approve(id);
+      await approvalsApi.approve(id);
       setRegs((r) => r.filter((x) => x._id !== id));
       setDetail(null);
     } catch (e) {
@@ -43,7 +45,7 @@ export function useAdminApprovalsModel() {
   async function doReject(id: string, reason: string) {
     setActing(id);
     try {
-      await homeCareApi.reject(id, reason || undefined);
+      await approvalsApi.reject(id, reason || undefined);
       setRegs((r) => r.filter((x) => x._id !== id));
       setDetail(null);
       setRejectReason("");

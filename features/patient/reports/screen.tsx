@@ -1,5 +1,8 @@
-// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
 "use client";
+import { Dialog } from "@/components/ui/Dialog";
+
+// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
+
 import UiButton from "@/components/ui/Button";
 import UiInput from "@/components/ui/Input";
 
@@ -187,15 +190,7 @@ function RangeModal({
     onSubmit,
   });
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="range-modal-title"
-      onMouseDown={(ev) => {
-        if (ev.target === ev.currentTarget) onCancel();
-      }}
-    >
+    <Dialog labelledBy="range-modal-title" onClose={onCancel}>
       <form onSubmit={handleSubmit} className="card p-6 w-full max-w-md">
         <h2 id="range-modal-title" className="text-lg font-semibold text-slate-900">
           Select a Range
@@ -252,6 +247,6 @@ function RangeModal({
           </UiButton>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

@@ -21,12 +21,13 @@ features/
   admin/ provider/         Feature screens, state controllers and models
   monitor/ patient/        Feature screens, state controllers and models
   login/ register/         Authentication presentation and controllers
-  home-care/ end-user/     Endpoint services
+  identity/ reports/       Focused services and validated contracts
+  sharing/ metadata/       Shared domain services and contracts
   device-management/      Domain, API schemas, hooks and UI
 components/                Shared presentation and portal shells
 lib/http/                  Bounded transport, refresh, errors and envelopes
-lib/auth.ts                Existing browser session storage
-lib/types.api.ts           Shared legacy API DTOs
+lib/auth.ts                Public session boundary
+lib/session/               Storage adapter and transport session interface
 ```
 
 Routes compose feature screens; business rules, requests and JSX have separate modules. See [architecture](docs/ARCHITECTURE.md) for boundaries and [device API contract](docs/DEVICE-WORKFLOW-API.md) for backend integration.
@@ -35,12 +36,12 @@ Sample-only screens show an unavailable state until real services are implemente
 
 ## Checks
 
-- `npm run check`: type generation/checking, lint, unit tests and production build.
+- `npm run check`: type generation/checking, UI and architecture enforcement, unit/checker tests, formatting and production build.
 - `npm run format:check`: formatting gate (`npm run format` to apply).
 - `npm audit --audit-level=high`: dependency vulnerability gate.
 - `npm run test:install` then `npm test`: Playwright against production output with mocked upstream APIs.
 
-The existing CI runs type checks, lint, build and browser tests. The proposed workflow adds unit, format and audit gates and upgrades the runner to Node 22; applying it requires GitHub workflow-write permission. Run all checks above locally until it is applied. Node 22 is the supported deployment runtime. Dependencies are installed from the committed lockfile.
+The committed workflow uses Node 22 from `.nvmrc` and runs `npm run check`, a production dependency audit and Playwright. Browser tests use mocked upstream APIs. Dependencies are installed from the committed lockfile.
 
 ## Authentication and release readiness
 

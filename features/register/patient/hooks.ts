@@ -1,18 +1,23 @@
 "use client";
+import { publicMetadataApi } from "@/features/metadata/api";
+import { identityApi } from "@/features/identity/api";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { isValidPhoneNumber } from "react-phone-number-input";
-
-import { endUserApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 import { setSession } from "@/lib/auth";
-import { passwordPolicy, validatePassword, validName, validEmail } from "@/lib/validators";
+import { passwordPolicy, validatePassword } from "@/lib/validators";
 import { listCountries, statesForCode, nameForCode } from "@/lib/countries";
 import { getTimeZoneName } from "@/lib/timezone";
 import { normaliseOptions } from "@/lib/options";
-import type { CreateUserDto, MetadataResponse } from "@/lib/types.api";
+
+import type { MetadataResponse } from "@/features/metadata/contracts";
 import {
+  validateStep1,
+  validateStep2,
+  validateStep3,
+  buildPatientRegistration,
   Step,
   Form,
   blank,
@@ -47,7 +52,7 @@ export function usePatientRegisterInnerModel() {
     let cancelled = false;
     (async () => {
       try {
-        const m = await endUserApi.getMetadata();
+        const m = await publicMetadataApi.getMetadata();
         if (!cancelled) setMeta(m ?? {});
       } catch {
         if (!cancelled) setMeta({});
@@ -57,14 +62,18 @@ export function usePatientRegisterInnerModel() {
       cancelled = true;
     };
   }, []);
-  function mergeList(key: keyof MetadataResponse, fallback: string[]): string[] {
-    const list = normaliseOptions(meta?.[key]);
-    return list.length > 0 ? list : fallback;
-  }
-  const occupationOptions = mergeList("occupation", FALLBACK_OCCUPATIONS);
-  const cpapOptions = mergeList("userExpList", FALLBACK_CPAP_USER);
-  const usageOptions = mergeList("devicePurposeList", FALLBACK_USAGE);
-  const purchaseOptions = mergeList("devicePurchaseList", FALLBACK_PURCHASE);
+  const { occupationOptions, cpapOptions, usageOptions, purchaseOptions } = useMemo(() => {
+    function options(key: keyof MetadataResponse, fallback: string[]) {
+      const list = normaliseOptions(meta?.[key]);
+      return list.length ? list : fallback;
+    }
+    return {
+      occupationOptions: options("occupation", FALLBACK_OCCUPATIONS),
+      cpapOptions: options("userExpList", FALLBACK_CPAP_USER),
+      usageOptions: options("devicePurposeList", FALLBACK_USAGE),
+      purchaseOptions: options("devicePurchaseList", FALLBACK_PURCHASE),
+    };
+  }, [meta]);
   useEffect(() => {
     setForm((p) => ({
       ...p,
@@ -87,51 +96,27 @@ export function usePatientRegisterInnerModel() {
     setInfo(null);
     setFieldErrors(undefined);
   }
-  function validateStep1(): string | null {
-    if (!form.countryCode) return "Country is required.";
-    if (stateOptions && stateOptions.length > 0 && !form.state) return "Please select a state.";
-    if (!validName(form.firstName)) return "First Name is invalid.";
-    if (!validName(form.lastName)) return "Last Name is invalid.";
-    if (!validEmail(form.email)) return "Please enter a valid email.";
-    return null;
-  }
-  function validateStep2(): string | null {
-    if (!form.dob || !/^\d{4}-\d{2}-\d{2}$/.test(form.dob)) return "Date of Birth is required.";
-    if (!form.cpapUser) return "Tell us how long you have been a CPAP user.";
-    if (!form.transcendUsage) return "Tell us how you use the Transcend device.";
-    return null;
-  }
-  function validateStep3(): string | null {
-    if (!form.mobile) return "Mobile number is required.";
-    if (!isValidPhoneNumber(form.mobile)) return "Please enter a valid mobile number.";
-    if (!pwOk) return "Password does not meet the policy.";
-    if (!passwordsMatch) return "Passwords do not match.";
-    if (!form.consentTerms) return "Please accept the Terms of Use to continue.";
-    if (form.providerEmail && !validEmail(form.providerEmail))
-      return "Care Provider email is not valid.";
-    return null;
-  }
   async function goNext() {
     clearMsgs();
     if (step === 1) {
-      const v = validateStep1();
+      const v = validateStep1(form, !!stateOptions?.length);
       if (v) return err(v);
       setStep(2);
       return;
     }
     if (step === 2) {
-      const v = validateStep2();
+      const v = validateStep2(form);
       if (v) return err(v);
       setStep(3);
       return;
     }
     if (step === 3) {
-      const v = validateStep3();
+      const v = validateStep3(form);
       if (v) return err(v);
       setSubmitting(true);
       try {
         const name = `${form.firstName} ${form.lastName}`.trim();
-        await endUserApi.signUpOtp({ email: form.email.trim(), name });
+        await identityApi.signUpOtp({ email: form.email.trim(), name });
         inf("Verification code sent. Check your inbox.");
         setStep(4);
       } catch (e) {
@@ -148,7 +133,7 @@ export function usePatientRegisterInnerModel() {
         return err("Enter the numeric code from the email.");
       setSubmitting(true);
       try {
-        const ok = await endUserApi.validateOtp({ email: form.email.trim(), otp: otpNum });
+        const ok = await identityApi.validateOtp({ email: form.email.trim(), otp: otpNum });
         if (!ok) throw new ApiError("Code did not match.", 400);
         await createAccount();
       } catch (e) {
@@ -165,7 +150,7 @@ export function usePatientRegisterInnerModel() {
     setSubmitting(true);
     try {
       const name = `${form.firstName} ${form.lastName}`.trim();
-      await endUserApi.signUpOtp({ email: form.email.trim(), name });
+      await identityApi.signUpOtp({ email: form.email.trim(), name });
       inf("New code sent.");
     } catch (e) {
       err(friendlyError((e as ApiError).message || "Could not resend."));
@@ -174,35 +159,8 @@ export function usePatientRegisterInnerModel() {
     }
   }
   async function createAccount() {
-    const trim = (s: string) => s.trim();
-    const countryName = nameForCode(form.countryCode);
-    const dto: CreateUserDto = {
-      firstName: trim(form.firstName),
-      lastName: trim(form.lastName),
-      email: trim(form.email),
-      password: form.password,
-      dob: trim(form.dob), // yyyy-MM-dd (ISO date string)
-      state: trim(form.state),
-      country: countryName,
-      mobile: trim(form.mobile),
-      cpapUser: trim(form.cpapUser),
-      transcendDevice: "Transcend 365 miniCPAP",
-      occupation: trim(form.occupation),
-      gender: "",
-      city: "",
-      pincode: undefined,
-      countryCode: "", // dial code embedded in `mobile` E.164
-      profileImage: "",
-      provider: trim(form.provider),
-      providerEmail: trim(form.providerEmail),
-      dealerName: "",
-      devicePurchased: trim(form.devicePurchased),
-      timeZone: getTimeZoneName(),
-      deviceId: "",
-      eventCount: 0,
-      isFirmwareUpdate: false,
-    };
-    const eu = await endUserApi.createUser(dto);
+    const dto = buildPatientRegistration(form, nameForCode(form.countryCode), getTimeZoneName());
+    const eu = await identityApi.createUser(dto);
     setSession(eu.token, eu.refreshToken, eu, "end-user");
     setStep(5);
     setTimeout(() => {

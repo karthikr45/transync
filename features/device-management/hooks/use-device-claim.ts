@@ -1,9 +1,10 @@
 "use client";
+
 import { useRef, useState } from "react";
 import { ApiError } from "@/lib/http/errors";
 import { deviceWorkflowApi } from "../api/device-workflow-api";
 import { parseSerials } from "../domain/serials";
-import { workflowError } from "../domain/errors";
+import { workflowError } from "../presentation/errors";
 import type { ClaimCheck, SerialResult } from "../domain/types";
 import { useMutation } from "./use-mutation";
 import { useWorkflowContext } from "./use-workflow-context";

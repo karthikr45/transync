@@ -1,6 +1,6 @@
 # Consistent UI for developers and AI
 
-**UI-STANDARDS.json is the single approval registry.** It lists approved components, their paths and intended uses, brand tokens, behavior/accessibility rules, dependency owners and limited legacy exceptions. AGENTS.md tells AI contributors to read it. Every page and screen references it in a source comment; no standards text is duplicated across screens.
+**UI-STANDARDS.json is the single approval registry.** It lists approved components, their paths and intended uses, brand tokens, behavior/accessibility rules, dependency owners and component ownership. AGENTS.md tells AI contributors to read it. Every page and screen references it in a source comment; no standards text is duplicated across screens.
 
 ## Use an approved control
 
@@ -40,6 +40,6 @@ Do not mark a new component approved merely to silence the checker. Registration
 
 ## Limits and remaining review work
 
-Static checks do not prove visual consistency or WCAG conformance. Computed JSX roles, generated markup, CSS overrides and complex interaction behavior still require review. The three existing patient modal screens have counted, named exceptions pending a shared accessible Dialog; these are migration debt, not examples for new work. Legacy reference UI remains registered as such and must not be re-enabled as live functionality without real services.
+Static checks do not prove visual consistency or WCAG conformance. Computed JSX roles, generated markup, CSS overrides and complex interaction behavior still require review. Patient modals use the registered native `Dialog` component for focus containment, Escape handling, background isolation and focus restoration. There are no remaining modal exceptions. Legacy reference UI remains registered as such and must not be re-enabled as live functionality without real services.
 
 For each UI change, review keyboard/focus behavior, visible labels, error association, pending/empty/error states, narrow mobile layout, 200% zoom and relevant browser tests. Do not introduce new colors, fonts, control heights or competing component libraries through local screen styling.

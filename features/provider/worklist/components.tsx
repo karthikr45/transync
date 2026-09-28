@@ -1,5 +1,5 @@
 import { Phone, Activity, RefreshCw, Mail } from "lucide-react";
-import type { WorklistCategory } from "@/lib/types.api";
+import type { WorklistCategory } from "@/features/provider/worklist/contracts";
 import { CategoryMeta } from "./model";
 export const CATEGORIES: Record<WorklistCategory, CategoryMeta> = {
   non_compliant: {

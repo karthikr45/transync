@@ -1,5 +1,8 @@
-// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
 "use client";
+import { Dialog } from "@/components/ui/Dialog";
+
+// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
+
 import UiButton from "@/components/ui/Button";
 import UiTable from "@/components/ui/Table";
 import UiSelect from "@/components/ui/Select";
@@ -9,7 +12,7 @@ import { AlertTriangle, Plus, RefreshCw, ShieldCheck, Stethoscope, X } from "luc
 import PageHeader from "@/components/PageHeader";
 
 import { formatDate } from "@/lib/format";
-import type { RecipientType, Share } from "@/lib/types.api";
+import type { RecipientType, Share } from "@/features/sharing/contracts";
 import { TYPE_LABEL, badgeFor } from "./model";
 
 import { usePatientSharingModel, useInviteModalModel } from "./hooks";
@@ -148,13 +151,11 @@ function InviteModal({
     today,
   } = useInviteModalModel({ onClose, onCreated });
   return (
-    <div
-      className="fixed inset-0 bg-slate-900/40 flex items-center justify-center px-4 z-50"
-      role="dialog"
-      aria-modal="true"
-    >
+    <Dialog labelledBy="invite-recipient-title" onClose={onClose} busy={submitting}>
       <form onSubmit={submit} className="card p-6 w-full max-w-md">
-        <h2 className="text-lg font-semibold text-slate-900">Invite recipient</h2>
+        <h2 id="invite-recipient-title" className="text-lg font-semibold text-slate-900">
+          Invite recipient
+        </h2>
         <p className="text-sm text-slate-500 mt-1">
           They&apos;ll be able to view your therapy data until the date you set.
         </p>
@@ -251,6 +252,6 @@ function InviteModal({
           </UiButton>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

@@ -6,7 +6,7 @@ import {
 import { parseSerials } from "@/features/device-management/domain/serials";
 import {
   contextSchema,
-  workflowRowSchema,
+  registryRowSchema,
   pageSchema,
 } from "@/features/device-management/domain/schemas";
 const input: WorkflowActionInput = {
@@ -63,11 +63,11 @@ describe("workflow domain", () => {
       contextSchema.safeParse({ contractVersion: 2, organizationId: null, permissions: [] })
         .success,
     ).toBe(false);
-    expect(workflowRowSchema.safeParse({ id: "1", allowedActions: ["take_over"] }).success).toBe(
+    expect(registryRowSchema.safeParse({ id: "1", allowedActions: ["take_over"] }).success).toBe(
       false,
     );
     expect(
-      pageSchema(workflowRowSchema).safeParse({ items: [], total: -1, page: 1, limit: 25 }).success,
+      pageSchema(registryRowSchema).safeParse({ items: [], total: -1, page: 1, limit: 25 }).success,
     ).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import type { ApiJson } from "@/lib/types.api";
+import type { ApiJson } from "@/features/admin/patients/contracts";
 export function FieldValue({ value }: { value: ApiJson | undefined }) {
   if (value === undefined || value === null || value === "")
     return <span className="text-slate-400">—</span>;

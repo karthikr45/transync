@@ -1,26 +1,27 @@
 "use client";
+import { usePatientProfile } from "@/features/identity/hooks/use-patient-profile";
+import { reportsApi } from "@/features/reports/api";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { type Tab } from "@/components/MobileReport";
-import { endUserApi, ApiError } from "@/lib/api";
-import { getCurrentEndUser, getRefreshToken, setSession } from "@/lib/auth";
+import { type Tab } from "@/features/reports/view-types";
+import { ApiError } from "@/lib/http/errors";
+
 import { formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/i18n";
 import { getTimeZoneName, getTimeZoneOffset } from "@/lib/timezone";
+
 import type {
-  EndUser,
   GeneratePdfDto,
   ParameterResult,
   ReportBySessionResult,
   ReportType,
-  SessionWindow,
-} from "@/lib/types.api";
+} from "@/features/reports/contracts";
 import { fromReportBySessionResult, mergeParameterIntoVM } from "@/lib/report-vm";
-import { CUSTOM_LABEL, RANGES } from "./model";
+import { CUSTOM_LABEL, resolveReportRange } from "./model";
 
 export function usePatientReportsModel() {
-  const [user, setUser] = useState<EndUser | null>(null);
-  const [ready, setReady] = useState(false);
+  const { user, ready } = usePatientProfile();
   const [rangeLabel, setRangeLabel] = useState("90 Days");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -41,92 +42,49 @@ export function usePatientReportsModel() {
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [downloadMenuOpen]);
-  useEffect(() => {
-    const cached = getCurrentEndUser();
-    setUser(cached);
-    setReady(true);
-    if (!cached?.email) return;
-    endUserApi
-      .getByEmail(cached.email)
-      .then((fresh) => {
-        const merged: EndUser = {
-          ...cached,
-          ...fresh,
-          deviceId: fresh.deviceId || cached.deviceId,
-          token: cached.token,
-          refreshToken: cached.refreshToken ?? getRefreshToken() ?? "",
-        };
-        setUser(merged);
-        setSession(merged.token, merged.refreshToken, merged, "end-user");
-      })
-      .catch(() => {
-        /* keep cached user */
-      });
-  }, []);
-  const customDays = (() => {
-    if (rangeLabel !== CUSTOM_LABEL || !start || !end) return undefined;
-    const ms = new Date(end).getTime() - new Date(start).getTime();
-    if (!Number.isFinite(ms)) return undefined;
-    return Math.max(1, Math.round(ms / 86_400_000) + 1);
-  })();
-  const session: SessionWindow = (() => {
-    if (rangeLabel === CUSTOM_LABEL) {
-      const d = customDays ?? 90;
-      if (d <= 1) return 0;
-      if (d <= 7) return 1;
-      if (d <= 30) return 2;
-      if (d <= 90) return 3;
-      return 4;
-    }
-    return RANGES.find((r) => r.label === rangeLabel)?.session ?? 3;
-  })();
-  const requestedDays = (() => {
-    if (rangeLabel === CUSTOM_LABEL) return customDays;
-    switch (session) {
-      case 0:
-        return 1;
-      case 1:
-        return 7;
-      case 2:
-        return 30;
-      case 3:
-        return 90;
-      case 4:
-        return 365;
-      default:
-        return undefined;
-    }
-  })();
+
+  const { session, requestedDays } = resolveReportRange(rangeLabel, start, end);
+  const pending = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     if (!user?.email || !user.deviceId) return;
     setLoading(true);
+    setData(null);
+    setParameters(null);
     setError(null);
     try {
       const [r, p] = await Promise.allSettled([
-        endUserApi.reportBySession({
-          email: user.email,
-          deviceId: user.deviceId,
-          session,
-          timeZone: getTimeZoneOffset(),
-          timeZoneName: getTimeZoneName(),
-          startDate: start || undefined,
-          endDate: end || undefined,
-        }),
-        endUserApi.getParameter({ email: user.email, deviceId: user.deviceId }),
+        reportsApi.reportBySession(
+          {
+            email: user.email,
+            deviceId: user.deviceId,
+            session,
+            timeZone: getTimeZoneOffset(),
+            timeZoneName: getTimeZoneName(),
+            startDate: start || undefined,
+            endDate: end || undefined,
+          },
+          controller.signal,
+        ),
+        reportsApi.getParameter({ email: user.email, deviceId: user.deviceId }, controller.signal),
       ]);
+      if (controller.signal.aborted) return;
       if (r.status === "fulfilled") setData(r.value);
       else throw r.reason;
       // Parameter failures should not blank the report — show an empty
       // settings block in that case.
       setParameters(p.status === "fulfilled" ? p.value : null);
     } catch (e) {
-      setError((e as ApiError).message || "Failed to load report.");
+      if (!controller.signal.aborted) setError((e as ApiError).message || "Failed to load report.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [user, session, start, end]);
   useEffect(() => {
-    load();
+    void load();
+    return () => pending.current?.abort();
   }, [load]);
   function buildPdfDto(): GeneratePdfDto | null {
     if (!user?.email || !user.deviceId) return null;
@@ -161,8 +119,8 @@ export function usePatientReportsModel() {
     setError(null);
     try {
       const url = dailyLog
-        ? await endUserApi.getReportWithDailyLog(dto)
-        : await endUserApi.generatePdf(dto);
+        ? await reportsApi.getReportWithDailyLog(dto)
+        : await reportsApi.generatePdf(dto);
       const pdfUrl = new URL(url);
       if (pdfUrl.protocol !== "https:" && pdfUrl.protocol !== "http:") {
         throw new Error("The server returned an invalid PDF URL.");

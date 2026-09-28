@@ -14,3 +14,13 @@ Read **UI-STANDARDS.json** before editing any screen. It is the single approval 
 - Run `npm run ui:check`, `npm run test:ui`, `npm run typecheck`, `npm run lint` and relevant tests. For visual changes check mobile, keyboard navigation, focus, labels and loading/empty/error states.
 
 See docs/UI-CONTRIBUTING.md for examples and the review checklist. Automated checks enforce concrete boundaries; they do not replace visual or accessibility review.
+
+## Code boundaries and verification
+
+- Feature services own endpoints. Import the owning service directly; global API/DTO facades are prohibited.
+- All consumed network responses must pass a runtime schema. Infer TypeScript response types from that schema. Raw transport returns `unknown`; do not cast it into a DTO.
+- Domain contracts and models must remain independent of React, browser APIs, controllers and transport.
+- Presentation uses controllers. Never bypass the boundary with a barrel export, relative import or dynamic import.
+- Only the session adapter may access browser storage. Transport depends on `SessionPort`, not account/profile fields.
+- Reuse `usePatientProfile`, `useDevicePatients` and approved UI patterns before copying behavior. Do not introduce a generic abstraction without a concrete shared use.
+- Run `npm run check` plus relevant browser tests. This includes the architecture graph checker and its regression tests. CI uses `.nvmrc`. Report blocked or unrun verification explicitly; do not count browser launch failures as application test results.

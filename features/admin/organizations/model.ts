@@ -1,4 +1,5 @@
-import type { ClientStatus, UserType } from "@/lib/types.api";
+import type { ClientStatus } from "@/features/admin/organizations/contracts";
+import type { UserType } from "@/features/identity/contracts";
 export type TypeFilter = "all" | UserType;
 
 export type StatusFilter = "all" | ClientStatus;

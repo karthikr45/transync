@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
-import { parseSerials, type Permission, type WorkflowRow } from "../lib/device-workflow";
+import { parseSerials } from "../features/device-management/domain/serials";
+import type { Permission } from "../features/device-management/domain/types";
+import type { DirectoryRow as WorkflowRow } from "../features/device-management/presentation/directory-row";
 
 const root = "/home-care/device-management/";
 const future = () => new Date(Date.now() + 600_000).toISOString();
@@ -10,6 +12,10 @@ async function session(page: Page, admin: boolean) {
     localStorage.setItem(
       "tc_user",
       JSON.stringify({
+        _id: "user-1",
+        userName: "fixture",
+        firstName: "Test",
+        lastName: "User",
         role: admin ? "super_admin" : "user",
         userType: "home_care_provider",
         status: "approved",
@@ -195,7 +201,9 @@ test("claim review requires a reason and records the decision", async ({ page })
 test("HCP can assign an eligible patient to inventory", async ({ page }) => {
   await session(page, false);
   const writes = await api(page, ["assignments:write"], {
-    inventory: [{ id: "d1", serial: "TEST-1", status: "claimed", allowedActions: ["assign"] }],
+    inventory: [
+      { id: "d1", serial: "TEST-1", model: "Mini", status: "claimed", allowedActions: ["assign"] },
+    ],
   });
   await page.goto("/provider/devices");
   await page.getByRole("button", { name: "Assign", exact: true }).click();

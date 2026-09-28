@@ -1,9 +1,22 @@
 import { parseSerials } from "./serials";
-import type { WorkflowRow, WorkflowArea } from "./types";
-import type { FormKind } from "./directory-config";
+import type { WorkflowArea } from "./types";
+export type FormKind =
+  | "import"
+  | "allocate"
+  | "request"
+  | "transfer"
+  | "approve"
+  | "reject"
+  | "release"
+  | "accept"
+  | "assign"
+  | "return"
+  | "restrict"
+  | "retire";
+
 export interface WorkflowActionInput {
   kind: FormKind;
-  row?: WorkflowRow;
+  row?: { id: string };
   area: WorkflowArea;
   serials: string;
   model: string;

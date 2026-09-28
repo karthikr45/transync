@@ -1,9 +1,12 @@
+import { decodeResponse } from "@/lib/http/validated-request";
+import type { WorkflowRecord } from "../domain/types";
+
 import { z } from "zod";
 import { apiFetch, qs } from "@/lib/http/client";
 import { ApiError } from "@/lib/http/errors";
 import {
   contextSchema,
-  workflowRowSchema,
+  areaRowSchemas,
   pageSchema,
   choiceSchema,
   claimCheckSchema,
@@ -12,25 +15,23 @@ import {
 import type { WorkflowArea } from "../domain/types";
 const ROOT = "/home-care/device-management";
 function decode<T>(schema: z.ZodType<T>, input: unknown): T {
-  const result = schema.safeParse(input);
-  if (!result.success)
-    throw new ApiError(
-      "The server returned an invalid device-management response. Please contact support.",
-      502,
-    );
-  return result.data;
+  return decodeResponse(
+    schema,
+    input,
+    "The server returned an invalid device-management response. Please contact support.",
+  );
 }
 export const deviceWorkflowApi = {
   context: async (signal?: AbortSignal) =>
-    decode(contextSchema, await apiFetch<unknown>(`${ROOT}/context`, { signal })),
+    decode(contextSchema, await apiFetch(`${ROOT}/context`, { signal })),
   list: async (
     area: WorkflowArea,
     params: { page: number; limit: number; search?: string; status?: string },
     signal?: AbortSignal,
   ) => {
     const result = decode(
-      pageSchema(workflowRowSchema),
-      await apiFetch<unknown>(`${ROOT}/${area}${qs(params)}`, { signal }),
+      pageSchema(areaRowSchemas[area] as z.ZodType<WorkflowRecord>),
+      await apiFetch(`${ROOT}/${area}${qs(params)}`, { signal }),
     );
     if (
       result.page !== params.page ||
@@ -43,12 +44,12 @@ export const deviceWorkflowApi = {
   choices: async (kind: "organizations" | "patients", search: string, signal?: AbortSignal) =>
     decode(
       pageSchema(choiceSchema),
-      await apiFetch<unknown>(`${ROOT}/${kind}${qs({ search, page: 1, limit: 25 })}`, { signal }),
+      await apiFetch(`${ROOT}/${kind}${qs({ search, page: 1, limit: 25 })}`, { signal }),
     ),
   check: async (serials: string[], signal?: AbortSignal) => {
     const result = decode(
       claimCheckSchema,
-      await apiFetch<unknown>(`${ROOT}/claim-checks`, {
+      await apiFetch(`${ROOT}/claim-checks`, {
         method: "POST",
         body: JSON.stringify({ serials }),
         signal,
@@ -70,7 +71,7 @@ export const deviceWorkflowApi = {
   mutate: async (path: string, payload: Record<string, unknown>, idempotencyKey: string) => {
     const result = decode(
       mutationResultSchema,
-      await apiFetch<unknown>(`${ROOT}/${path}`, {
+      await apiFetch(`${ROOT}/${path}`, {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey },
         body: JSON.stringify(payload),

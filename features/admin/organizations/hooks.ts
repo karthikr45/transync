@@ -1,9 +1,11 @@
 "use client";
+import { organizationsApi } from "@/features/admin/organizations/api";
+
 import { useCallback, useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
-import type { AdminClientRow, AdminClientsResult } from "@/lib/types.api";
+import type { AdminClientRow, AdminClientsResult } from "@/features/admin/organizations/contracts";
 import { TypeFilter, StatusFilter, PAGE_SIZE } from "./model";
 
 export function useAdminOrganizationsModel() {
@@ -41,7 +43,7 @@ export function useAdminOrganizationsModel() {
       setLoading(true);
       setError(null);
       try {
-        const res = await homeCareApi.adminClients({
+        const res = await organizationsApi.adminClients({
           userType: type === "all" ? undefined : type,
           status: status === "all" ? undefined : status,
           search: debouncedSearch.trim() || undefined,
@@ -66,11 +68,11 @@ export function useAdminOrganizationsModel() {
     setBusyId(confirm.row.id);
     try {
       if (confirm.action === "suspend") {
-        await homeCareApi.adminSuspendClient(confirm.row.id, {
+        await organizationsApi.adminSuspendClient(confirm.row.id, {
           reason: reason.trim() || undefined,
         });
       } else {
-        await homeCareApi.adminReinstateClient(confirm.row.id);
+        await organizationsApi.adminReinstateClient(confirm.row.id);
       }
       setConfirm(null);
       setReason("");

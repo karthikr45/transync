@@ -52,7 +52,7 @@ Areas: `registry`, `allocations`, `inventory`, `claim-requests`, `transfers`, `a
 }
 ```
 
-Optional display fields are omitted rather than null where possible. Types are in `lib/device-workflow.ts`.
+Optional display fields are omitted rather than null where possible. Schemas and inferred types are in `features/device-management/domain/schemas.ts` and `types.ts`. Each directory is validated against its own schema: serial/model/status for registry and inventory; serial/status for allocations and transfers; serials/status for claim requests; action/effectiveAt for audit. Actions are limited to the applicable area. The sparse table view model is not a network contract.
 
 | Area           | Display fields besides id                                                                         | Status filters                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |

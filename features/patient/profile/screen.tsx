@@ -1,5 +1,8 @@
-// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
 "use client";
+import { Dialog } from "@/components/ui/Dialog";
+
+// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
+
 import UiButton from "@/components/ui/Button";
 import UiInput from "@/components/ui/Input";
 
@@ -139,13 +142,19 @@ function DeleteAccountButton({ email, deviceId }: { email: string; deviceId?: st
         <Trash2 className="w-4 h-4" /> Delete account
       </UiButton>
       {open && (
-        <div
-          className="fixed inset-0 bg-slate-900/40 flex items-center justify-center px-4 z-50"
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          labelledBy="delete-account-title"
+          onClose={() => {
+            setOpen(false);
+            setConfirmText("");
+            setError(null);
+          }}
+          busy={submitting || !!submittedAt}
         >
           <div className="card p-6 w-full max-w-md">
-            <h2 className="text-lg font-semibold text-slate-900">Delete account</h2>
+            <h2 id="delete-account-title" className="text-lg font-semibold text-slate-900">
+              Delete account
+            </h2>
             {submittedAt ? (
               <div className="mt-3 text-sm text-slate-700">
                 <p>
@@ -218,7 +227,7 @@ function DeleteAccountButton({ email, deviceId }: { email: string; deviceId?: st
               </>
             )}
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   );

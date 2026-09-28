@@ -1,9 +1,11 @@
 "use client";
+import type { DirectoryRow } from "@/features/device-management/presentation/directory-row";
+
 import { useEffect, useState } from "react";
 import { deviceWorkflowApi } from "../api/device-workflow-api";
-import { workflowError } from "../domain/errors";
-import type { WorkflowArea, WorkflowRow, PageResult } from "../domain/types";
-import { permissionFor, type Mode, type FormKind } from "../domain/directory-config";
+import { workflowError } from "../presentation/errors";
+import type { WorkflowArea, PageResult } from "../domain/types";
+import { permissionFor, type Mode, type FormKind } from "../presentation/directory-config";
 import { useWorkflowContext } from "./use-workflow-context";
 export function useWorkflowDirectory(area: WorkflowArea, mode: Mode) {
   const { context, error: contextError, retry } = useWorkflowContext();
@@ -13,11 +15,11 @@ export function useWorkflowDirectory(area: WorkflowArea, mode: Mode) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [revision, setRevision] = useState(0);
-  const [data, setData] = useState<PageResult<WorkflowRow> | null>(null);
+  const [data, setData] = useState<PageResult<DirectoryRow> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [form, setForm] = useState<{ kind: FormKind; row?: WorkflowRow } | null>(null);
+  const [form, setForm] = useState<{ kind: FormKind; row?: DirectoryRow } | null>(null);
   const allowed = (kind: FormKind) => context?.permissions.includes(permissionFor(kind, area));
   const refresh = () => setRevision((n) => n + 1);
   useEffect(() => {
@@ -61,7 +63,7 @@ export function useWorkflowDirectory(area: WorkflowArea, mode: Mode) {
           : area === "transfers"
             ? "transfer"
             : null;
-  const open = (kind: FormKind, row?: WorkflowRow) => {
+  const open = (kind: FormKind, row?: DirectoryRow) => {
     setMessage(null);
     setForm({ kind, row });
   };

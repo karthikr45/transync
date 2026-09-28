@@ -222,6 +222,13 @@
       "status": "approved",
       "useFor": "Inline metadata editor using approved Input, Textarea and Button controls. Reuse for whole-record or section edits. No custom modal or switch.",
       "accessibility": "Visible labels, fieldset/legend grouping, validation summary with associated invalid fields, native checkbox keyboard behavior and pending-state controls."
+    },
+    {
+      "name": "Dialog",
+      "path": "components/ui/Dialog.tsx",
+      "status": "approved",
+      "useFor": "All modal interactions. Compose approved form controls; provide a unique visible title ID and onClose handler. Block dismissal during pending mutations.",
+      "accessibility": "Native showModal makes background content inert and contains keyboard focus. Escape requests close unless busy. Closing restores focus to the trigger; content scrolls at narrow widths and zoom."
     }
   ],
   "nativeOwners": {
@@ -230,29 +237,10 @@
     "textarea": "components/ui/Textarea.tsx",
     "button": "components/ui/Button.tsx",
     "table": "components/ui/Table.tsx",
-    "dialog": null
+    "dialog": "components/ui/Dialog.tsx"
   },
   "customWidgetRoles": ["combobox", "listbox", "dialog", "switch", "menu", "slider", "tree"],
-  "legacyRoleExceptions": [
-    {
-      "path": "features/patient/profile/screen.tsx",
-      "roles": ["dialog"],
-      "reason": "Existing modal pending shared accessible Dialog migration. This exception permits only the existing role count; do not copy this pattern.",
-      "maxOccurrences": 1
-    },
-    {
-      "path": "features/patient/reports/screen.tsx",
-      "roles": ["dialog"],
-      "reason": "Existing modal pending shared accessible Dialog migration. This exception permits only the existing role count; do not copy this pattern.",
-      "maxOccurrences": 1
-    },
-    {
-      "path": "features/patient/sharing/screen.tsx",
-      "roles": ["dialog"],
-      "reason": "Existing modal pending shared accessible Dialog migration. This exception permits only the existing role count; do not copy this pattern.",
-      "maxOccurrences": 1
-    }
-  ],
+  "legacyRoleExceptions": [],
   "packageApprovals": {
     "i18n-iso-countries": {
       "kind": "platform-or-data",

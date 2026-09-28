@@ -1,8 +1,13 @@
 "use client";
+import { providerReportsApi } from "@/features/provider/reports/api";
+
 import { useCallback, useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
-import type { ComplianceWindow, ProviderReportsResult } from "@/lib/types.api";
+import { ApiError } from "@/lib/http/errors";
+import type {
+  ComplianceWindow,
+  ProviderReportsResult,
+} from "@/features/provider/reports/contracts";
 import { PAGE_SIZE, csvEscape } from "./model";
 
 export function useGroupReportsModel() {
@@ -20,7 +25,9 @@ export function useGroupReportsModel() {
       setLoading(true);
       setError(null);
       try {
-        setData(await homeCareApi.providerReports({ window: w, limit: PAGE_SIZE, offset: o }));
+        setData(
+          await providerReportsApi.providerReports({ window: w, limit: PAGE_SIZE, offset: o }),
+        );
       } catch (err) {
         setError((err as ApiError).message || "Could not load report.");
       } finally {

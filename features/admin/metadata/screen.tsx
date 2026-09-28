@@ -1,5 +1,7 @@
-// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
 "use client";
+
+// UI standard: UI-STANDARDS.json (enforced by npm run ui:check).
+
 import PageHeader from "@/components/PageHeader";
 import Button from "@/components/ui/Button";
 import MetadataEditor from "./editor";

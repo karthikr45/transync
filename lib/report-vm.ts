@@ -1,4 +1,8 @@
-import type { ComplianceReportResult, ParameterResult, ReportBySessionResult } from "./types.api";
+import type {
+  ComplianceReportResult,
+  ParameterResult,
+  ReportBySessionResult,
+} from "@/features/reports/contracts";
 
 const firstNumber = (...candidates: (number | null | undefined)[]): number | null | undefined => {
   for (const c of candidates) if (c !== null && c !== undefined) return c;

@@ -1,4 +1,4 @@
-import type { RecipientType, Share } from "@/lib/types.api";
+import type { RecipientType, Share } from "@/features/sharing/contracts";
 export const TYPE_LABEL: Record<RecipientType, string> = {
   home_care_provider: "Homecare Provider",
   authorized_monitor: "Authorized Monitor",

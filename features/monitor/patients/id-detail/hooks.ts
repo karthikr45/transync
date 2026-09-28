@@ -1,13 +1,14 @@
 "use client";
+import { reportsApi } from "@/features/reports/api";
 
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
 import { fromComplianceReportResult } from "@/lib/report-vm";
 import { formatDate } from "@/lib/format";
-import type { ComplianceReportResult } from "@/lib/types.api";
+import type { ComplianceReportResult } from "@/features/reports/contracts";
 
 import { RANGE_TO_DAYS } from "./model";
 
@@ -60,7 +61,7 @@ export function useApiReportModel({
     setLoading(true);
     setError(null);
     try {
-      const r = await homeCareApi.complianceReport({
+      const r = await reportsApi.complianceReport({
         deviceId,
         emailHashed,
         ComplianceStartDate: start || undefined,

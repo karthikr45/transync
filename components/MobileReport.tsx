@@ -1,4 +1,5 @@
 "use client";
+
 import UiButton from "@/components/ui/Button";
 import UiSelect from "@/components/ui/Select";
 
@@ -7,7 +8,8 @@ import { ChevronDown } from "lucide-react";
 import type { ReportVM } from "@/lib/report-vm";
 import { formatDate } from "@/lib/format";
 
-export type Tab = "standard" | "advanced" | "faa";
+import type { Tab } from "@/features/reports/view-types";
+export type { Tab } from "@/features/reports/view-types";
 
 export default function MobileReport({
   vm,

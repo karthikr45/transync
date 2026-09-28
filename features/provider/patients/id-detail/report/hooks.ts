@@ -1,13 +1,15 @@
 "use client";
+import { reportsApi } from "@/features/reports/api";
 
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useCallback } from "react";
 
-import { homeCareApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 
 import { getTimeZoneName, listTimeZones } from "@/lib/timezone";
 import { getCurrentUser } from "@/lib/auth";
-import type { AccountUser, ComplianceReportResult } from "@/lib/types.api";
+import type { AccountUser } from "@/features/identity/contracts";
+import type { ComplianceReportResult } from "@/features/reports/contracts";
 
 import { DEFAULT_WINDOW_DAYS } from "./model";
 
@@ -62,7 +64,7 @@ export function useApiReportModel({
     setLoading(true);
     setError(null);
     try {
-      const r = await homeCareApi.complianceReport({
+      const r = await reportsApi.complianceReport({
         deviceId,
         emailHashed,
         ComplianceStartDate: start,

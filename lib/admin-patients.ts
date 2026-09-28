@@ -1,4 +1,4 @@
-import type { ApiJson } from "./types.api";
+import type { ApiJson } from "@/features/admin/patients/contracts";
 
 type JsonObject = { [key: string]: ApiJson };
 const isObject = (value: ApiJson): value is JsonObject =>

@@ -30,10 +30,15 @@ test("requires a screen reference", () => {
 test("blocks custom widgets including expression-valued roles", () => {
   assert.equal(inspect('const x = <div role={"combobox"} />').length, 1);
 });
-test("legacy exceptions cannot expand their instance count", () => {
-  const code =
-    '// UI standard: UI-STANDARDS.json\nconst x = <><div role="dialog" /><div role="dialog" /></>';
-  assert.equal(inspect(code, "features/patient/profile/screen.tsx").length, 1);
+test("screens cannot reintroduce custom dialogs after the shared migration", () => {
+  assert.equal(
+    inspect(
+      '// UI standard: UI-STANDARDS.json\nconst x = <div role="dialog" />',
+      "features/patient/profile/screen.tsx",
+    ).length,
+    1,
+  );
+  assert.deepEqual(registry.legacyRoleExceptions, []);
 });
 test("supports a reviewed new shared widget", () => {
   const changed = structuredClone(registry);

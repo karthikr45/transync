@@ -7,7 +7,16 @@ async function signIn(page: Page, role = "super_admin") {
     localStorage.setItem("tc_at", "test-admin-token");
     localStorage.setItem(
       "tc_user",
-      JSON.stringify({ role, email: "admin@example.test", firstName: "Test" }),
+      JSON.stringify({
+        _id: "admin-1",
+        userType: "home_care_provider",
+        status: "approved",
+        userName: "test",
+        lastName: "Admin",
+        role,
+        email: "admin@example.test",
+        firstName: "Test",
+      }),
     );
   }, role);
 }

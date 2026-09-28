@@ -1,9 +1,10 @@
 "use client";
+import { adminPatientsApi } from "@/features/admin/patients/api";
+
 import { useEffect, useState } from "react";
 
-import { homeCareApi } from "@/lib/api";
 import { patientDisplayResponse, patientList } from "@/lib/admin-patients";
-import type { AdminPatientsResult } from "@/lib/types.api";
+import type { AdminPatientsResult } from "@/features/admin/patients/contracts";
 
 export function useAdminPatientsModel() {
   const [page, setPage] = useState(1);
@@ -17,7 +18,7 @@ export function useAdminPatientsModel() {
     setLoading(true);
     setError(null);
     setData(null);
-    homeCareApi
+    adminPatientsApi
       .adminPatients({ page, limit })
       .then((result) => {
         if (active) setData(patientDisplayResponse(result));

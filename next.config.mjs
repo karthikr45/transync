@@ -12,10 +12,8 @@ const apiOrigin = (() => {
   }
 })();
 
-// upgrade-insecure-requests forces the browser to rewrite http://
-// fetches to https:// before applying connect-src. Only emit it when
-// the configured API origin is itself https — otherwise it would
-// silently break an http backend (e.g. a self-hosted dev API).
+// Upgrade requests only in production with an HTTPS API. In development,
+// Safari also upgrades localhost assets, but the dev server serves HTTP.
 const apiIsHttps = apiOrigin.startsWith("https:");
 
 const csp = [
@@ -29,7 +27,7 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
-  ...(apiIsHttps ? ["upgrade-insecure-requests"] : []),
+  ...(isProd && apiIsHttps ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const nextConfig = {

@@ -1,10 +1,12 @@
 "use client";
+import { reportsApi } from "@/features/reports/api";
+
 import { useCallback, useEffect, useState } from "react";
 
-import { endUserApi, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/http/errors";
 import { getCurrentEndUser } from "@/lib/auth";
 
-import type { LastSyncResult } from "@/lib/types.api";
+import type { LastSyncResult } from "@/features/reports/contracts";
 
 export function usePatientDevicesModel() {
   const [user, setUser] = useState<ReturnType<typeof getCurrentEndUser>>(null);
@@ -19,7 +21,7 @@ export function usePatientDevicesModel() {
     setLoading(true);
     setError(null);
     try {
-      const r = await endUserApi.getLastSyncDate({ email: user.email, deviceId: user.deviceId });
+      const r = await reportsApi.getLastSyncDate({ email: user.email, deviceId: user.deviceId });
       setSync(r);
     } catch (e) {
       setError((e as ApiError).message || "Failed to load device info.");
