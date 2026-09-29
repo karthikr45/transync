@@ -198,25 +198,26 @@ test("claim review requires a reason and records the decision", async ({ page })
   });
 });
 
-test("HCP can assign an eligible patient to inventory", async ({ page }) => {
+test("HCP patient assignment remains disabled even when the server advertises it", async ({
+  page,
+}) => {
   await session(page, false);
   const writes = await api(page, ["assignments:write"], {
     inventory: [
-      { id: "d1", serial: "TEST-1", model: "Mini", status: "claimed", allowedActions: ["assign"] },
+      {
+        id: "d1",
+        serial: "TEST-1",
+        model: "Mini",
+        status: "claimed",
+        allowedActions: ["assign", "return"],
+      },
     ],
   });
   await page.goto("/provider/devices");
-  await page.getByRole("button", { name: "Assign", exact: true }).click();
-  const form = page.getByRole("form", { name: "Assign patient" });
-  await expect(form.getByLabel("Patient", { exact: true })).toBeEnabled();
-  await form.getByLabel("Patient", { exact: true }).selectOption("patient1");
-  await form.getByLabel("Effective date and time", { exact: false }).fill("2026-09-24T10:00");
-  await form.getByLabel("Reason", { exact: true }).fill("Patient setup completed");
-  await form.getByRole("checkbox").check();
-  await form.getByRole("button", { name: "Assign patient", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Action confirmed" })).toBeVisible();
-  expect(writes[0].path).toBe("inventory/d1/assignment");
-  expect(writes[0].body.patientId).toBe("patient1");
+  await expect(page.getByText("TEST-1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Assign", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Return", exact: true })).toHaveCount(0);
+  expect(writes).toHaveLength(0);
 });
 
 test("transfer actions follow server allowed actions and user permissions", async ({ page }) => {
@@ -288,4 +289,29 @@ test("claim conflicts clear the old verification", async ({ page }) => {
   await page.getByRole("button", { name: "Claim 1 eligible devices" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "has changed" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Claim 1 eligible devices" })).toHaveCount(0);
+});
+
+test("admin device sections share one primary menu and independent tab routes", async ({
+  page,
+}) => {
+  await session(page, true);
+  await api(page, []);
+  await page.goto("/admin/devices");
+  const primary = page.getByRole("navigation", { name: "Primary", exact: true });
+  await expect(
+    primary.getByRole("link", { name: "Device Management", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(primary.getByRole("link", { name: "Allocations", exact: true })).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "Device management sections" });
+  await tabs.getByRole("link", { name: "Allocations", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/allocations$/);
+  await expect(tabs.getByRole("link", { name: "Allocations", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.reload();
+  await expect(tabs.getByRole("link", { name: "Allocations", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });

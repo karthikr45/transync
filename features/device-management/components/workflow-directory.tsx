@@ -1,4 +1,5 @@
 "use client";
+import { DeviceTabs } from "./device-tabs";
 
 import UiButton from "@/components/ui/Button";
 import UiInput from "@/components/ui/Input";
@@ -50,6 +51,7 @@ export default function WorkflowDirectory({ area, mode }: { area: WorkflowArea; 
   } = useWorkflowDirectory(area, mode);
   return (
     <>
+      <DeviceTabs mode={mode} active={area} />
       <PageHeader
         title={titles[area]}
         subtitle={descriptions[area]}

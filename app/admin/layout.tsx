@@ -1,3 +1,4 @@
+import { deviceTabs } from "@/features/device-management/presentation/navigation";
 import {
   LayoutDashboard,
   ClipboardCheck,
@@ -14,18 +15,16 @@ import AuthGuard from "@/components/AuthGuard";
 const nav = [
   { href: "/admin/dashboard", label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" /> },
   { href: "/admin/patients", label: "Patients", icon: <Users className="w-4 h-4" /> },
+  {
+    href: "/admin/devices",
+    label: "Device Management",
+    icon: <HardDrive className="w-4 h-4" />,
+    activePaths: deviceTabs("admin").map((tab) => tab.href),
+  },
+
   { href: "/admin/metadata", label: "Metadata", icon: <Database className="w-4 h-4" /> },
   { href: "/admin/approvals", label: "Approvals", icon: <ClipboardCheck className="w-4 h-4" /> },
   { href: "/admin/organizations", label: "Organizations", icon: <Building2 className="w-4 h-4" /> },
-  { href: "/admin/devices", label: "Device Registry", icon: <HardDrive className="w-4 h-4" /> },
-  { href: "/admin/allocations", label: "Allocations", icon: <HardDrive className="w-4 h-4" /> },
-  {
-    href: "/admin/claim-requests",
-    label: "Claim Requests",
-    icon: <ClipboardCheck className="w-4 h-4" />,
-  },
-  { href: "/admin/transfers", label: "Device Transfers", icon: <HardDrive className="w-4 h-4" /> },
-  { href: "/admin/device-audit", label: "Device Audit", icon: <ScrollText className="w-4 h-4" /> },
   { href: "/admin/users", label: "Admin users", icon: <Users className="w-4 h-4" /> },
   { href: "/admin/audit", label: "Audit log", icon: <ScrollText className="w-4 h-4" /> },
   { href: "/admin/settings", label: "Settings", icon: <Settings className="w-4 h-4" /> },

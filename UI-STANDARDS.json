@@ -229,6 +229,13 @@
       "status": "approved",
       "useFor": "All modal interactions. Compose approved form controls; provide a unique visible title ID and onClose handler. Block dismissal during pending mutations.",
       "accessibility": "Native showModal makes background content inert and contains keyboard focus. Escape requests close unless busy. Closing restores focus to the trigger; content scrolls at narrow widths and zoom."
+    },
+    {
+      "name": "NavigationTabs",
+      "path": "components/ui/NavigationTabs.tsx",
+      "status": "approved",
+      "useFor": "Independent route-backed sections within one module. Preserve existing URLs and shareable links; use aria-current rather than ARIA tab roles.",
+      "accessibility": "Named navigation, native keyboard-operable links, active-page indication, visible focus and horizontal scrolling on narrow screens."
     }
   ],
   "nativeOwners": {

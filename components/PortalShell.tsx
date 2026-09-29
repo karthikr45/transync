@@ -12,6 +12,7 @@ export type NavItem = {
   href: string;
   label: string;
   icon: ReactNode;
+  activePaths?: readonly string[];
 };
 
 export default function PortalShell({
@@ -43,7 +44,9 @@ export default function PortalShell({
           aria-label="Primary"
         >
           {nav.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
+            const active = [item.href, ...(item.activePaths ?? [])].some(
+              (path) => pathname === path || pathname.startsWith(path + "/"),
+            );
             return (
               <Link
                 key={item.href}

@@ -1,3 +1,4 @@
+import { isInventoryActionEnabled } from "./scope";
 import { parseSerials } from "./serials";
 import type { WorkflowArea } from "./types";
 export type FormKind =
@@ -40,6 +41,10 @@ export function buildWorkflowCommand({
   date,
   confirmed,
 }: WorkflowActionInput) {
+  if (!isInventoryActionEnabled(kind))
+    throw new Error(
+      "The patient-device assignment flow is deferred to the mobile integration phase.",
+    );
   const needsSerials = ["import", "allocate", "request", "transfer"].includes(kind);
   const needsOrg = kind === "allocate" || kind === "transfer";
   const needsReference = needsSerials;

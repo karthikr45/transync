@@ -1,4 +1,5 @@
 "use client";
+import { DeviceTabs } from "./device-tabs";
 import UiTextarea from "@/components/ui/Textarea";
 import UiButton from "@/components/ui/Button";
 import UiTable from "@/components/ui/Table";
@@ -39,6 +40,7 @@ export default function ClaimDevices() {
   } = useDeviceClaim();
   return (
     <>
+      <DeviceTabs mode="provider" active="claim" />
       <PageHeader
         title="Verify & claim devices"
         subtitle="Check registered serials and your organization's allocation before claiming."

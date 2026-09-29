@@ -1,6 +1,7 @@
 "use client";
 import type { DirectoryRow } from "@/features/device-management/presentation/directory-row";
 
+import { isInventoryActionEnabled } from "../domain/scope";
 import { useEffect, useState } from "react";
 import { deviceWorkflowApi } from "../api/device-workflow-api";
 import { workflowError } from "../presentation/errors";
@@ -20,7 +21,8 @@ export function useWorkflowDirectory(area: WorkflowArea, mode: Mode) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [form, setForm] = useState<{ kind: FormKind; row?: DirectoryRow } | null>(null);
-  const allowed = (kind: FormKind) => context?.permissions.includes(permissionFor(kind, area));
+  const allowed = (kind: FormKind) =>
+    isInventoryActionEnabled(kind) && context?.permissions.includes(permissionFor(kind, area));
   const refresh = () => setRevision((n) => n + 1);
   useEffect(() => {
     if (!context) return;

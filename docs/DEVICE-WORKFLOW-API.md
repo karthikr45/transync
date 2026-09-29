@@ -5,6 +5,12 @@ These are **new proposed endpoints**, not endpoints already available in the Jap
 Base URL: existing `NEXT_PUBLIC_API_BASE_URL`. Path prefix: `/home-care/device-management`.
 All requests use the existing bearer session and refresh behavior. Responses may be the existing `{ status: "Success", result: ... }` envelope or the bare result. Errors use appropriate HTTP status and `{ message: "..." }`. Avoid 200 error-shaped responses.
 
+## Current phase and navigation
+
+Device Management is one sidebar module with independent route-backed tabs. Super Admin tabs are Registry, Allocations, Claim Requests, Transfers and Audit. HCP tabs are Inventory, Verify & Claim, Claim Requests, Transfers and Audit. Existing URLs remain bookmarkable.
+
+The existing mobile patient registration and device-scanning flow remains unchanged. Web patient assignment and return are deferred: do not grant `assignments:write` or advertise `assign`/`return` actions in this phase. The frontend also rejects these actions. Assignment endpoints and patient choices below are future contract proposals, not active UI functionality. Before claims or transfers, the backend must check existing patient links and block conflicting operations without changing those links or granting patient-data access.
+
 ## Authentication and permissions
 
 `GET /context` returns:
@@ -13,11 +19,11 @@ All requests use the existing bearer session and refresh behavior. Responses may
 {
   "contractVersion": 1,
   "organizationId": "org-123",
-  "permissions": ["claims:write", "transfers:write", "assignments:write"]
+  "permissions": ["claims:write", "transfers:write"]
 }
 ```
 
-Super Admin context may have `organizationId: null` and permissions `registry:write`, `allocations:write`, `claims:review`, `transfers:write`, `transfers:review`. HCP Admin may have the three permissions above; read-only staff get an empty array. Grant based on authenticated backend permissions, never a client-provided role. The frontend hides unavailable actions, but every endpoint must independently authorize the operation and organization.
+Super Admin context may have `organizationId: null` and permissions `registry:write`, `allocations:write`, `claims:review`, `transfers:write`, `transfers:review`. HCP Admin may have the two permissions above; read-only staff get an empty array. Grant based on authenticated backend permissions, never a client-provided role. The frontend hides unavailable actions, but every endpoint must independently authorize the operation and organization.
 
 403 = not permitted; 404 or 501 = not implemented; 409 = current-state conflict; 422 = validation failure. The UI shows errors and does not report success. Unavailable context prevents all workflow actions.
 
@@ -43,7 +49,7 @@ Areas: `registry`, `allocations`, `inventory`, `claim-requests`, `transfers`, `a
       "organizationName": "Example HCP",
       "patientName": null,
       "updatedAt": "2026-09-24T08:00:00Z",
-      "allowedActions": ["assign"]
+      "allowedActions": []
     }
   ],
   "total": 1,
@@ -66,7 +72,7 @@ Optional display fields are omitted rather than null where possible. Schemas and
 `allowedActions` is computed server-side per record and actor:
 
 - Registry: `restrict`, `retire` when eligible.
-- Inventory: `assign`, `return` when eligible.
+- Inventory: no assignment/return actions in this phase.
 - Pending claim requests: `approve`, `reject` for authorized Super Admin reviewers.
 - Transfers: `release` for source HCP, `accept` for destination HCP, `approve`/`reject` for Super Admin at the appropriate stage.
 - Audit and allocation rows currently have no mutation actions.
@@ -100,7 +106,7 @@ All persisted mutations below use `POST` and an `Idempotency-Key` UUID header. T
 
 `effectiveAt` is UTC ISO timestamp, converted from the user's selected local time. Validate allowable dates on the server. Models are entered once per import batch. Batches accept up to 100 serials; UI trims and deduplicates exact values but does not invent manufacturer serial patterns or case normalization. Validate the manufacturer's actual serial/model rules on the backend.
 
-Assignments require eligible device, verified patient identity/care relationship, and authorization. The UI asks staff to confirm those details. Returning ends the current assignment and must not automatically authorize reuse or expose historical patient records.
+Assignments require eligible device, verified patient identity/care relationship, and authorization. These assignment controls are deferred in the current phase. Returning ends the current assignment and must not automatically authorize reuse or expose historical patient records.
 
 ## Two-step verification and claim
 

@@ -1,3 +1,4 @@
+import { deviceTabs } from "@/features/device-management/presentation/navigation";
 import {
   LayoutDashboard,
   ListChecks,
@@ -18,18 +19,13 @@ const nav = [
   },
   { href: "/provider/worklist", label: "Worklist", icon: <ListChecks className="w-4 h-4" /> },
   { href: "/provider/patients", label: "Patients", icon: <Users className="w-4 h-4" /> },
-  { href: "/provider/devices", label: "Devices", icon: <HardDrive className="w-4 h-4" /> },
   {
-    href: "/provider/claim-requests",
-    label: "Claim Requests",
-    icon: <ListChecks className="w-4 h-4" />,
-  },
-  {
-    href: "/provider/transfers",
-    label: "Device Transfers",
+    href: "/provider/devices",
+    label: "Device Management",
     icon: <HardDrive className="w-4 h-4" />,
+    activePaths: deviceTabs("provider").map((tab) => tab.href),
   },
-  { href: "/provider/device-audit", label: "Device Audit", icon: <FileText className="w-4 h-4" /> },
+
   { href: "/provider/reports", label: "Reports", icon: <FileText className="w-4 h-4" /> },
   { href: "/provider/alerts", label: "Alerts", icon: <Bell className="w-4 h-4" /> },
   { href: "/provider/settings", label: "Settings", icon: <Settings className="w-4 h-4" /> },
