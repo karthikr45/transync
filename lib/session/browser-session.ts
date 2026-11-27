@@ -82,6 +82,10 @@ export function getCurrentEndUser(): EndUser | null {
 
 export function destinationForUser(user: AccountUser): string {
   if (user.role === "super_admin") return "/admin/dashboard";
+  // Institutions and clinicians have no userType of their own (only HCP/monitor
+  // organisation accounts do); their role alone identifies them, regardless of
+  // whether the parent organisation is an HCP or an authorized monitor.
+  if (user.role === "institution" || user.role === "clinician") return "/provider/dashboard";
   if (user.userType === "home_care_provider") return "/provider/dashboard";
   return "/monitor/dashboard";
 }

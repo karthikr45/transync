@@ -7,12 +7,15 @@ import { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import Logo from "@/components/Logo";
 import { logout } from "@/lib/auth";
+import type { AccountRole } from "@/features/identity/contracts";
 
 export type NavItem = {
   href: string;
   label: string;
   icon: ReactNode;
   activePaths?: readonly string[];
+  /** Restricts this item to the given account roles. Omit to show it to every role. */
+  roles?: readonly AccountRole[];
 };
 
 export default function PortalShell({

@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getCurrentEndUser, getCurrentUser, getUserKind } from "@/lib/auth";
-import type { UserType } from "@/features/identity/contracts";
+import type { AccountRole, UserType } from "@/features/identity/contracts";
 
 type Props = {
   requireKind: "home-care" | "end-user";
-  requireRole?: "super_admin" | "user";
+  requireRole?: AccountRole | AccountRole[];
   requireUserType?: UserType;
   children: React.ReactNode;
 };
@@ -35,11 +35,14 @@ export default function AuthGuard({ requireKind, requireRole, requireUserType, c
         goLogin();
         return;
       }
-      if (requireRole && user.role !== requireRole) {
+      const roles = requireRole && (Array.isArray(requireRole) ? requireRole : [requireRole]);
+      if (roles && !roles.includes(user.role)) {
         goLogin();
         return;
       }
-      if (requireUserType && user.userType !== requireUserType) {
+      // Institutions and clinicians have no userType of their own; the check only
+      // applies to the organisation's own "user" account (HCP vs. authorized monitor).
+      if (requireUserType && user.role === "user" && user.userType !== requireUserType) {
         goLogin();
         return;
       }

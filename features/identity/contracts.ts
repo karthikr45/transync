@@ -6,13 +6,20 @@ export const userTypeSchema = z.union([
 ]);
 export type UserType = z.infer<typeof userTypeSchema>;
 
-export const accountRoleSchema = z.union([z.literal("user"), z.literal("super_admin")]);
+export const accountRoleSchema = z.union([
+  z.literal("user"),
+  z.literal("super_admin"),
+  z.literal("institution"),
+  z.literal("clinician"),
+]);
 export type AccountRole = z.infer<typeof accountRoleSchema>;
 
 export const accountStatusSchema = z.union([
   z.literal("pending"),
   z.literal("approved"),
   z.literal("rejected"),
+  z.literal("invited"),
+  z.literal("suspended"),
 ]);
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
 
@@ -43,7 +50,9 @@ export type RegisterDto = z.infer<typeof registerDtoSchema>;
 
 export const accountUserSchema = z.object({
   _id: z.string().min(1),
-  userType: userTypeSchema,
+  // Only set on HCP/monitor organisation accounts (role "user"); institutions and
+  // clinicians have no userType of their own — see role and parentHomeCareUserId.
+  userType: userTypeSchema.optional(),
   role: accountRoleSchema,
   status: accountStatusSchema,
   email: z.string(),
@@ -69,6 +78,16 @@ export const accountUserSchema = z.object({
   deleted: z.boolean().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
+  // Institution / clinician accounts (role "institution" | "clinician"): created by, and
+  // logging in under, an HCP or monitor organisation's own clientId/clientSecret.
+  parentHomeCareUserId: z.string().optional(),
+  assignedDeviceIds: z.array(z.string()).optional(),
+  createdBy: z.string().optional(),
+  licenseId: z.string().nullable().optional(),
+  jobTitle: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
+  language: z.string().nullable().optional(),
+  lastActiveAt: z.string().nullable().optional(),
 });
 export type AccountUser = z.infer<typeof accountUserSchema>;
 

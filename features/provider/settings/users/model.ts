@@ -1,0 +1,195 @@
+import { nameForCode } from "@/lib/countries";
+import type {
+  HcpUser,
+  HcpUserRole,
+  HcpUserStatus,
+  CreateHcpUserDto,
+  UpdateHcpUserDto,
+} from "@/features/provider/settings/users/contracts";
+
+export const ROLE_LABEL: Record<HcpUserRole, string> = {
+  institution: "Institution",
+  clinician: "Clinician",
+};
+
+export const STATUS_LABEL: Record<HcpUserStatus, string> = {
+  approved: "Active",
+  invited: "Invited",
+  suspended: "Suspended",
+};
+
+export const STATUS_BADGE: Record<HcpUserStatus, string> = {
+  approved: "badge-green",
+  invited: "badge-amber",
+  suspended: "badge-red",
+};
+
+export type Form = {
+  role: HcpUserRole;
+  firstName: string;
+  lastName: string;
+  email: string;
+  confirmEmail: string;
+  userName: string;
+  password: string;
+  confirmPassword: string;
+  phone: string;
+  timeZone: string;
+  companyName: string;
+  accountNumber: string;
+  address1: string;
+  address2: string;
+  city: string;
+  country: string;
+  countryCode: string;
+  stateProvince: string;
+  postalCode: string;
+  title: string;
+  uniqueIdentifier: string;
+  institutionName: string;
+  licenseId: string;
+  jobTitle: string;
+  location: string;
+  language: string;
+};
+
+export const blank: Form = {
+  role: "institution",
+  firstName: "",
+  lastName: "",
+  email: "",
+  confirmEmail: "",
+  userName: "",
+  password: "",
+  confirmPassword: "",
+  phone: "",
+  timeZone: "",
+  companyName: "",
+  accountNumber: "",
+  address1: "",
+  address2: "",
+  city: "",
+  country: nameForCode("US"),
+  countryCode: "US",
+  stateProvince: "",
+  postalCode: "",
+  title: "",
+  uniqueIdentifier: "",
+  institutionName: "",
+  licenseId: "",
+  jobTitle: "",
+  location: "",
+  language: "",
+};
+
+export function formFromUser(user: HcpUser): Form {
+  return {
+    ...blank,
+    role: user.role,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    confirmEmail: user.email,
+    userName: user.userName ?? "",
+    phone: user.phone ?? "",
+    timeZone: user.timeZone ?? "",
+    companyName: user.companyName ?? "",
+    accountNumber: user.accountNumber ?? "",
+    address1: user.address1 ?? "",
+    address2: user.address2 ?? "",
+    city: user.city ?? "",
+    country: user.country ?? blank.country,
+    countryCode: blank.countryCode,
+    stateProvince: user.stateProvince ?? "",
+    postalCode: user.postalCode ?? "",
+    title: user.title ?? "",
+    uniqueIdentifier: user.uniqueIdentifier ?? "",
+    institutionName: user.institutionName ?? "",
+    licenseId: user.licenseId ?? "",
+    jobTitle: user.jobTitle ?? "",
+    location: user.location ?? "",
+    language: user.language ?? "",
+  };
+}
+
+/** Institution requires the full HCP-registration field set; clinician only needs a licence ID. */
+export function createDtoFromForm(form: Form): CreateHcpUserDto {
+  const base: CreateHcpUserDto = {
+    role: form.role,
+    firstName: form.firstName,
+    lastName: form.lastName,
+    email: form.email,
+  };
+  if (form.role === "institution") {
+    return {
+      ...base,
+      confirmEmail: form.confirmEmail,
+      userName: form.userName,
+      password: form.password,
+      confirmPassword: form.confirmPassword,
+      phone: form.phone,
+      timeZone: form.timeZone,
+      companyName: form.companyName,
+      accountNumber: form.accountNumber,
+      address1: form.address1,
+      address2: form.address2 || undefined,
+      city: form.city,
+      country: form.country,
+      stateProvince: form.stateProvince,
+      postalCode: form.postalCode,
+      title: form.title || undefined,
+      uniqueIdentifier: form.uniqueIdentifier || undefined,
+      institutionName: form.institutionName || undefined,
+    };
+  }
+  return {
+    ...base,
+    licenseId: form.licenseId,
+    jobTitle: form.jobTitle || undefined,
+    phone: form.phone || undefined,
+    location: form.location || undefined,
+    language: form.language || undefined,
+    password: form.password || undefined,
+  };
+}
+
+/** Partial update: only the fields the role still needs, plus anything the user changed. */
+export function updateDtoFromForm(form: Form, original: HcpUser): UpdateHcpUserDto {
+  const dto: UpdateHcpUserDto = { role: form.role };
+  if (form.firstName !== original.firstName) dto.firstName = form.firstName;
+  if (form.lastName !== original.lastName) dto.lastName = form.lastName;
+  if (form.phone !== (original.phone ?? "")) dto.phone = form.phone || undefined;
+  if (form.password) dto.password = form.password;
+  if (form.role === "institution") {
+    dto.title = form.title || undefined;
+    dto.timeZone = form.timeZone;
+    dto.companyName = form.companyName;
+    dto.accountNumber = form.accountNumber;
+    dto.address1 = form.address1;
+    dto.address2 = form.address2 || undefined;
+    dto.city = form.city;
+    dto.country = form.country;
+    dto.stateProvince = form.stateProvince;
+    dto.postalCode = form.postalCode;
+    dto.uniqueIdentifier = form.uniqueIdentifier || undefined;
+    dto.institutionName = form.institutionName || undefined;
+  } else {
+    dto.licenseId = form.licenseId;
+    dto.jobTitle = form.jobTitle || undefined;
+    dto.location = form.location || undefined;
+    dto.language = form.language || undefined;
+  }
+  return dto;
+}
+
+/** Trims, de-duplicates and bounds a pasted/typed list of device IDs. */
+export function parseDeviceIds(input: string): { deviceIds: string[]; duplicates: number } {
+  const entries = input
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!entries.length) throw new Error("Enter at least one device ID.");
+  if (entries.length > 200) throw new Error("Enter no more than 200 device IDs at a time.");
+  const deviceIds = [...new Set(entries)];
+  return { deviceIds, duplicates: entries.length - deviceIds.length };
+}
