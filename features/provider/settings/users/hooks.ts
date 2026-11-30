@@ -6,7 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/http/errors";
 import { getCurrentUser } from "@/lib/auth";
 
-import type { HcpUser, HcpDevice } from "@/features/provider/settings/users/contracts";
+import {
+  deviceAssignmentConflictsResultSchema,
+  type HcpUser,
+  type HcpDevice,
+  type DeviceAssignmentConflict,
+} from "@/features/provider/settings/users/contracts";
 import {
   blank,
   formFromUser,
@@ -40,6 +45,7 @@ export function useHcpUsersModel() {
   const [selectedDeviceIds, setSelectedDeviceIds] = useState<Set<string>>(new Set());
   const [deviceIdsInput, setDeviceIdsInput] = useState("");
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [conflicts, setConflicts] = useState<DeviceAssignmentConflict[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -53,6 +59,13 @@ export function useHcpUsersModel() {
       ]);
       setUsers(usersResult.users);
       setDevices(devicesResult.devices);
+      setError(
+        usersResult.skipped
+          ? `${usersResult.skipped} user${usersResult.skipped === 1 ? "" : "s"} could not be shown — ` +
+              `still on a role from before the institution/clinician update (e.g. hcp_admin or ` +
+              `clinical_user). They need to be migrated on the backend before they'll appear here.`
+          : null,
+      );
     } catch (e) {
       setError((e as ApiError).message || "Could not load users.");
     } finally {
@@ -72,6 +85,7 @@ export function useHcpUsersModel() {
     setForm(blank);
     setFieldErrors(undefined);
     setDialogError(null);
+    setSelectedDeviceIds(new Set());
     setDialog({ kind: "create" });
   }
 
@@ -90,6 +104,7 @@ export function useHcpUsersModel() {
   function openAssign(user: HcpUser) {
     setSelectedDeviceIds(new Set(user.assignedDeviceIds));
     setDialogError(null);
+    setConflicts(null);
     setDialog({ kind: "assign", user });
   }
 
@@ -113,12 +128,32 @@ export function useHcpUsersModel() {
     });
   }
 
+  /**
+   * Devices can't be assigned in the create call itself (the backend ignores
+   * assignedDeviceIds there), so a device picked in the create dialog is applied
+   * as a second, best-effort call right after. The user record is never rolled
+   * back if that second call fails (e.g. the device is shared and needs
+   * confirming) — we just say so and point at "Manage" to finish it there.
+   */
   async function submitCreate() {
     setBusy(true);
     setDialogError(null);
     setFieldErrors(undefined);
     try {
-      await hcpUsersApi.create(createDtoFromForm(form));
+      const created = await hcpUsersApi.create(createDtoFromForm(form));
+      if (selectedDeviceIds.size) {
+        try {
+          await hcpUsersApi.assignDevices(created.id, { deviceIds: [...selectedDeviceIds] });
+        } catch (e) {
+          setDialog(null);
+          await load();
+          setMessage(
+            `${created.name} was created, but the selected devices could not be assigned ` +
+              `automatically (${(e as ApiError).message}). Use "Manage" on their row to finish.`,
+          );
+          return;
+        }
+      }
       setDialog(null);
       await load();
     } catch (e) {
@@ -161,7 +196,13 @@ export function useHcpUsersModel() {
     }
   }
 
-  async function submitAssign(user: HcpUser) {
+  /**
+   * A device another user already holds is refused (409 DEVICE_ALREADY_ASSIGNED)
+   * unless the organisation confirms sharing it. On that response we stop short of
+   * `load()`/closing the dialog and show who else holds it; `allowShared` is only
+   * ever true on the resend once the user has seen that and clicked "Share anyway".
+   */
+  async function submitAssign(user: HcpUser, allowShared = false) {
     const before = new Set(user.assignedDeviceIds);
     const toAssign = [...selectedDeviceIds].filter((id) => !before.has(id));
     const toUnassign = [...before].filter((id) => !selectedDeviceIds.has(id));
@@ -172,8 +213,22 @@ export function useHcpUsersModel() {
     setBusy(true);
     setDialogError(null);
     try {
-      if (toAssign.length) await hcpUsersApi.assignDevices(user.id, { deviceIds: toAssign });
+      if (toAssign.length) {
+        try {
+          await hcpUsersApi.assignDevices(user.id, { deviceIds: toAssign, allowShared });
+        } catch (e) {
+          const err = e as ApiError;
+          if (err.errorCode === "DEVICE_ALREADY_ASSIGNED") {
+            const parsed = deviceAssignmentConflictsResultSchema.safeParse(err.result);
+            setConflicts(parsed.success ? parsed.data.conflicts : []);
+            setDialogError(err.message);
+            return;
+          }
+          throw err;
+        }
+      }
       if (toUnassign.length) await hcpUsersApi.unassignDevices(user.id, { deviceIds: toUnassign });
+      setConflicts(null);
       setDialog(null);
       await load();
     } catch (e) {
@@ -222,6 +277,7 @@ export function useHcpUsersModel() {
     deviceIdsInput,
     setDeviceIdsInput,
     dialogError,
+    conflicts,
     busy,
     openCreate,
     openEdit,

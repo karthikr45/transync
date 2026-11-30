@@ -53,6 +53,17 @@ export const hcpUsersListResultSchema = z.object({
 });
 export type HcpUsersListResult = z.infer<typeof hcpUsersListResultSchema>;
 
+// The backend's pre-migration roles (hcp_admin, clinical_user, read_only_support — see
+// the API reference's "Known issues") can still appear on records an org created before
+// the institution/clinician release. hcpUserSchema rejects those; parse the envelope
+// shape only here, and validate each user individually (see model.ts#parseHcpUsersList)
+// so one un-migrated record doesn't blank the whole list.
+export const hcpUsersListEnvelopeSchema = z.object({
+  total: z.number().finite(),
+  users: z.array(z.unknown()),
+});
+export type HcpUsersListEnvelope = z.infer<typeof hcpUsersListEnvelopeSchema>;
+
 export const removeHcpUserResultSchema = z.object({
   id: z.string(),
   deleted: z.boolean(),
@@ -129,6 +140,26 @@ export type HcpDevicesListResult = z.infer<typeof hcpDevicesListResultSchema>;
 
 export const deviceIdsDtoSchema = z.object({ deviceIds: z.array(z.string().min(1)).min(1) });
 export type DeviceIdsDto = z.infer<typeof deviceIdsDtoSchema>;
+
+// Assigning a device another user already holds is refused (409 DEVICE_ALREADY_ASSIGNED)
+// unless the organisation confirms sharing it — resend the same request with allowShared.
+export const assignDeviceIdsDtoSchema = deviceIdsDtoSchema.extend({
+  allowShared: z.boolean().optional(),
+});
+export type AssignDeviceIdsDto = z.infer<typeof assignDeviceIdsDtoSchema>;
+
+export const deviceAssignmentConflictSchema = z.object({
+  deviceId: z.string(),
+  assignedTo: z.array(hcpDeviceAssigneeSchema),
+});
+export type DeviceAssignmentConflict = z.infer<typeof deviceAssignmentConflictSchema>;
+
+export const deviceAssignmentConflictsResultSchema = z.object({
+  conflicts: z.array(deviceAssignmentConflictSchema),
+});
+export type DeviceAssignmentConflictsResult = z.infer<
+  typeof deviceAssignmentConflictsResultSchema
+>;
 
 export const uploadDeviceIdsResultSchema = z.object({
   received: z.number().finite(),

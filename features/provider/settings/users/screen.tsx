@@ -44,6 +44,7 @@ export default function UsersSettings() {
     deviceIdsInput,
     setDeviceIdsInput,
     dialogError,
+    conflicts,
     busy,
     openCreate,
     openEdit,
@@ -117,9 +118,51 @@ export default function UsersSettings() {
           )}
 
           <p className="text-xs text-slate-500 mb-3">
-            {devices.length} claimed device{devices.length === 1 ? "" : "s"},{" "}
-            {devices.filter((d) => d.assignedTo.length === 0).length} not yet assigned to a user.
+            {devices.length} claimed device{devices.length === 1 ? "" : "s"} —{" "}
+            {devices.length - devices.filter((d) => d.assignedTo.length === 0).length} assigned,{" "}
+            {devices.filter((d) => d.assignedTo.length === 0).length} unassigned.
           </p>
+
+          <div className="card overflow-hidden mb-4">
+            <UiTable className="w-full text-sm">
+              <caption className="sr-only">Claimed devices</caption>
+              <thead className="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <th scope="col" className="text-left font-medium px-5 py-2">
+                    Device ID
+                  </th>
+                  <th scope="col" className="text-left font-medium px-5 py-2">
+                    Model
+                  </th>
+                  <th scope="col" className="text-left font-medium px-5 py-2">
+                    Assigned to
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {devices.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="px-5 py-6 text-center text-slate-500 text-sm">
+                      No devices claimed yet. Use &ldquo;Add devices&rdquo; above.
+                    </td>
+                  </tr>
+                )}
+                {devices.map((d) => (
+                  <tr key={d.deviceId} className="border-t border-slate-100">
+                    <td className="px-5 py-2.5 text-slate-900 font-medium">{d.deviceId}</td>
+                    <td className="px-5 py-2.5 text-slate-600">{d.model || "Unregistered"}</td>
+                    <td className="px-5 py-2.5 text-slate-600">
+                      {d.assignedTo.length === 0 ? (
+                        <span className="text-slate-400">Unassigned</span>
+                      ) : (
+                        d.assignedTo.map((a) => a.name).join(", ")
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </UiTable>
+          </div>
 
           <div className="card overflow-hidden">
             <UiTable className="w-full text-sm">
@@ -495,6 +538,47 @@ export default function UsersSettings() {
               )}
             </div>
 
+            {dialog.kind === "create" && (
+              <div className="mt-4 pt-4 border-t border-slate-100">
+                <FieldLabel label="Devices" />
+                <p className="text-xs text-slate-500 mb-2">
+                  Assign claimed devices now, or skip and use &ldquo;Manage&rdquo; on their row
+                  later.
+                </p>
+                {devices.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No devices claimed yet. Use &ldquo;Add devices&rdquo; first.
+                  </p>
+                ) : (
+                  <ul className="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg">
+                    {devices.map((d) => (
+                      <li key={d.deviceId} className="flex items-start gap-3 px-3 py-2">
+                        <UiInput
+                          type="checkbox"
+                          id={`create-device-${d.deviceId}`}
+                          checked={selectedDeviceIds.has(d.deviceId)}
+                          onChange={() => toggleDevice(d.deviceId)}
+                          className="mt-1"
+                        />
+                        <label
+                          htmlFor={`create-device-${d.deviceId}`}
+                          className="flex-1 text-sm cursor-pointer"
+                        >
+                          <div className="font-medium text-slate-900">{d.deviceId}</div>
+                          <div className="text-xs text-slate-500">
+                            {d.model || "Unregistered"}
+                            {d.assignedTo.length
+                              ? ` · also held by ${d.assignedTo.length} other${d.assignedTo.length === 1 ? "" : "s"}`
+                              : ""}
+                          </div>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             <div className="mt-5 flex justify-end gap-2">
               <UiButton
                 variant="secondary"
@@ -567,9 +651,19 @@ export default function UsersSettings() {
               Only devices your organization has claimed can be assigned.
             </p>
             {dialogError && (
-              <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-3 mt-3">
-                {dialogError}
-              </p>
+              <div role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-3 mt-3">
+                <p>{dialogError}</p>
+                {conflicts && conflicts.length > 0 && (
+                  <ul className="mt-2 ml-4 list-disc space-y-0.5">
+                    {conflicts.map((c) => (
+                      <li key={c.deviceId}>
+                        {c.deviceId} — held by{" "}
+                        {c.assignedTo.map((a) => a.name).join(", ") || "another user"}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
             {devices.length === 0 ? (
               <p className="text-sm text-slate-500 mt-4">
@@ -579,7 +673,7 @@ export default function UsersSettings() {
               <ul className="mt-4 max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg">
                 {devices.map((d) => {
                   const checked = selectedDeviceIds.has(d.deviceId);
-                  const heldByOther = d.assignedTo.some((a) => a.id !== dialog.user.id);
+                  const others = d.assignedTo.filter((a) => a.id !== dialog.user.id);
                   return (
                     <li key={d.deviceId} className="flex items-start gap-3 px-3 py-2">
                       <UiInput
@@ -596,7 +690,9 @@ export default function UsersSettings() {
                         <div className="font-medium text-slate-900">{d.deviceId}</div>
                         <div className="text-xs text-slate-500">
                           {d.model || "Unregistered"}
-                          {heldByOther ? ` · also held by ${d.assignedTo.length} other` : ""}
+                          {others.length
+                            ? ` · also held by ${others.length} other${others.length === 1 ? "" : "s"}`
+                            : ""}
                         </div>
                       </label>
                     </li>
@@ -618,10 +714,10 @@ export default function UsersSettings() {
                 variant="primary"
                 type="button"
                 className="btn-primary disabled:opacity-50"
-                onClick={() => submitAssign(dialog.user)}
+                onClick={() => submitAssign(dialog.user, Boolean(conflicts?.length))}
                 disabled={busy}
               >
-                {busy ? "Saving…" : "Save assignment"}
+                {busy ? "Saving…" : conflicts?.length ? "Share anyway" : "Save assignment"}
               </UiButton>
             </div>
           </div>

@@ -90,6 +90,19 @@ export function destinationForUser(user: AccountUser): string {
   return "/monitor/dashboard";
 }
 
+/** The signed-in session's portal route, or null if nobody is signed in. */
+export function currentSessionDestination(): string | null {
+  const kind = getUserKind();
+  if (kind === "home-care") {
+    const user = getCurrentUser();
+    return user ? destinationForUser(user) : null;
+  }
+  if (kind === "end-user") {
+    return getCurrentEndUser() ? "/patient/dashboard" : null;
+  }
+  return null;
+}
+
 export function logout(): void {
   clearSession();
   if (typeof window !== "undefined") window.location.assign("/login");

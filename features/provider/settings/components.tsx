@@ -20,7 +20,7 @@ export const groups: {
         href: "/provider/settings/users",
         icon: <Users className="w-5 h-5" />,
         title: "Users",
-        desc: "Org users & roles (IT Admin / Full / Read-Only).",
+        desc: "Institutions & clinicians. Claim devices and assign them here.",
       },
       {
         href: "/provider/settings/care-monitors",

@@ -1,4 +1,4 @@
-import { ApiError, errorMessage, isRecord, fieldErrors } from "./errors";
+import { ApiError, errorMessage, isRecord, fieldErrors, responseErrorCode } from "./errors";
 
 /** Only unwrap our envelope, never an ordinary domain object's status field. */
 export function unwrapResponse(body: unknown, httpStatus = 200): unknown {
@@ -8,6 +8,8 @@ export function unwrapResponse(body: unknown, httpStatus = 200): unknown {
       errorMessage(body, fields ? Object.values(fields).flat()[0] : "Request failed."),
       httpStatus,
       fields,
+      responseErrorCode(body),
+      isRecord(body) ? body.result : undefined,
     );
   }
   if (isRecord(body) && (body.status === "Failure" || body.status === "Error")) {

@@ -1,17 +1,22 @@
 import { request } from "@/lib/http/validated-request";
 import {
   hcpUserSchema,
-  hcpUsersListResultSchema,
+  hcpUsersListEnvelopeSchema,
   removeHcpUserResultSchema,
   hcpDevicesListResultSchema,
   uploadDeviceIdsResultSchema,
   type CreateHcpUserDto,
   type UpdateHcpUserDto,
   type DeviceIdsDto,
+  type AssignDeviceIdsDto,
 } from "@/features/provider/settings/users/contracts";
+import { parseHcpUsersList } from "@/features/provider/settings/users/model";
 
 export const hcpUsersApi = {
-  list: () => request(hcpUsersListResultSchema, "/home-care/hcp/users"),
+  list: async () => {
+    const envelope = await request(hcpUsersListEnvelopeSchema, "/home-care/hcp/users");
+    return parseHcpUsersList(envelope);
+  },
   create: (dto: CreateHcpUserDto) =>
     request(hcpUserSchema, "/home-care/hcp/users", { method: "POST", body: JSON.stringify(dto) }),
   update: (id: string, dto: UpdateHcpUserDto) =>
@@ -24,7 +29,7 @@ export const hcpUsersApi = {
       method: "DELETE",
     }),
   listDevices: () => request(hcpDevicesListResultSchema, "/home-care/hcp/devices"),
-  assignDevices: (id: string, dto: DeviceIdsDto) =>
+  assignDevices: (id: string, dto: AssignDeviceIdsDto) =>
     request(hcpUserSchema, `/home-care/hcp/users/${encodeURIComponent(id)}/devices/assign`, {
       method: "POST",
       body: JSON.stringify(dto),

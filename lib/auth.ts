@@ -8,6 +8,7 @@ export {
   getCurrentUser,
   getCurrentEndUser,
   destinationForUser,
+  currentSessionDestination,
   logout,
   updateEndUserProfile,
 } from "./session/browser-session";

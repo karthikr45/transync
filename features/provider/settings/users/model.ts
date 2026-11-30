@@ -1,10 +1,12 @@
 import { nameForCode } from "@/lib/countries";
-import type {
-  HcpUser,
-  HcpUserRole,
-  HcpUserStatus,
-  CreateHcpUserDto,
-  UpdateHcpUserDto,
+import {
+  hcpUserSchema,
+  type HcpUser,
+  type HcpUserRole,
+  type HcpUserStatus,
+  type HcpUsersListEnvelope,
+  type CreateHcpUserDto,
+  type UpdateHcpUserDto,
 } from "@/features/provider/settings/users/contracts";
 
 export const ROLE_LABEL: Record<HcpUserRole, string> = {
@@ -180,6 +182,25 @@ export function updateDtoFromForm(form: Form, original: HcpUser): UpdateHcpUserD
     dto.language = form.language || undefined;
   }
   return dto;
+}
+
+/**
+ * Validates each user individually so a record still on a pre-migration role
+ * (hcp_admin, clinical_user, read_only_support) is skipped rather than failing
+ * the whole list — the caller surfaces `skipped` to tell the organisation those
+ * accounts need migrating on the backend.
+ */
+export function parseHcpUsersList(envelope: HcpUsersListEnvelope): {
+  total: number;
+  users: HcpUser[];
+  skipped: number;
+} {
+  const users: HcpUser[] = [];
+  for (const raw of envelope.users) {
+    const parsed = hcpUserSchema.safeParse(raw);
+    if (parsed.success) users.push(parsed.data);
+  }
+  return { total: envelope.total, users, skipped: envelope.users.length - users.length };
 }
 
 /** Trims, de-duplicates and bounds a pasted/typed list of device IDs. */

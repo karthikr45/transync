@@ -103,3 +103,19 @@ body {
     @apply bg-slate-100 text-slate-700;
   }
 }
+
+/* Subtle entrance animation for marketing/auth pages (login, landing). Purely
+   additive — no existing rule depends on it. */
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-slide-up {
+  animation: fade-slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}

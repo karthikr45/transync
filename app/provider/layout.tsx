@@ -4,6 +4,7 @@ import {
   ListChecks,
   Users,
   HardDrive,
+  Building2,
   FileText,
   Bell,
   Settings,
@@ -27,6 +28,14 @@ const nav: NavItem[] = [
     activePaths: deviceTabs("provider").map((tab) => tab.href),
     // Claiming/allocating devices is an organisation-account action; institutions
     // and clinicians only ever see the devices assigned to them (Dashboard/Patients/Reports).
+    roles: ["user"],
+  },
+  {
+    href: "/provider/settings/users",
+    label: "Institutions & Clinicians",
+    icon: <Building2 className="w-4 h-4" />,
+    // Claiming devices and creating/assigning sub-users is an organisation-account
+    // action — a direct nav entry so it doesn't take a Settings detour every time.
     roles: ["user"],
   },
 
