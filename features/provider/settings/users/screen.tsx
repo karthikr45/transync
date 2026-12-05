@@ -257,9 +257,6 @@ export default function UsersSettings() {
                                 Device ID
                               </th>
                               <th scope="col" className="text-left font-medium px-5 py-2">
-                                Model
-                              </th>
-                              <th scope="col" className="text-left font-medium px-5 py-2">
                                 Patient
                               </th>
                               <th scope="col" className="text-left font-medium px-5 py-2">
@@ -272,13 +269,6 @@ export default function UsersSettings() {
                               <tr key={d.deviceId} className="border-t border-slate-100">
                                 <td className="px-5 py-2 text-slate-900 font-medium">
                                   {d.deviceId}
-                                </td>
-                                <td className="px-5 py-2 text-slate-600">
-                                  {d.model || (
-                                    <span className="text-slate-400 italic">
-                                      Not yet registered
-                                    </span>
-                                  )}
                                 </td>
                                 <td className="px-5 py-2 text-slate-600">
                                   {d.endUserName || <span className="text-slate-400">—</span>}
@@ -309,9 +299,6 @@ export default function UsersSettings() {
                         Device ID
                       </th>
                       <th scope="col" className="text-left font-medium px-5 py-2">
-                        Model
-                      </th>
-                      <th scope="col" className="text-left font-medium px-5 py-2">
                         Patient
                       </th>
                       <th scope="col" className="text-left font-medium px-5 py-2">
@@ -326,11 +313,6 @@ export default function UsersSettings() {
                     {devicePageRows.map((d) => (
                       <tr key={d.deviceId} className="border-t border-slate-100">
                         <td className="px-5 py-2.5 text-slate-900 font-medium">{d.deviceId}</td>
-                        <td className="px-5 py-2.5 text-slate-600">
-                          {d.model || (
-                            <span className="text-slate-400 italic">Not yet registered</span>
-                          )}
-                        </td>
                         <td className="px-5 py-2.5 text-slate-600">
                           {d.endUserName || <span className="text-slate-400">—</span>}
                         </td>
