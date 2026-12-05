@@ -41,6 +41,8 @@ import {
   groupDevicesByAssignee,
   filterDevices,
   DEVICES_PAGE_SIZE,
+  DEVICE_STATUS_LABEL,
+  DEVICE_STATUS_BADGE,
 } from "./model";
 import { useHcpUsersModel } from "./hooks";
 
@@ -257,6 +259,12 @@ export default function UsersSettings() {
                               <th scope="col" className="text-left font-medium px-5 py-2">
                                 Model
                               </th>
+                              <th scope="col" className="text-left font-medium px-5 py-2">
+                                Patient
+                              </th>
+                              <th scope="col" className="text-left font-medium px-5 py-2">
+                                Status
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -271,6 +279,14 @@ export default function UsersSettings() {
                                       Not yet registered
                                     </span>
                                   )}
+                                </td>
+                                <td className="px-5 py-2 text-slate-600">
+                                  {d.endUserName || <span className="text-slate-400">—</span>}
+                                </td>
+                                <td className="px-5 py-2">
+                                  <span className={`badge ${DEVICE_STATUS_BADGE[d.status]}`}>
+                                    {DEVICE_STATUS_LABEL[d.status]}
+                                  </span>
                                 </td>
                               </tr>
                             ))}
@@ -296,6 +312,12 @@ export default function UsersSettings() {
                         Model
                       </th>
                       <th scope="col" className="text-left font-medium px-5 py-2">
+                        Patient
+                      </th>
+                      <th scope="col" className="text-left font-medium px-5 py-2">
+                        Status
+                      </th>
+                      <th scope="col" className="text-left font-medium px-5 py-2">
                         Assigned to Institute
                       </th>
                     </tr>
@@ -308,6 +330,14 @@ export default function UsersSettings() {
                           {d.model || (
                             <span className="text-slate-400 italic">Not yet registered</span>
                           )}
+                        </td>
+                        <td className="px-5 py-2.5 text-slate-600">
+                          {d.endUserName || <span className="text-slate-400">—</span>}
+                        </td>
+                        <td className="px-5 py-2.5">
+                          <span className={`badge ${DEVICE_STATUS_BADGE[d.status]}`}>
+                            {DEVICE_STATUS_LABEL[d.status]}
+                          </span>
                         </td>
                         <td className="px-5 py-2.5 text-slate-600">
                           {d.assignedTo.length === 0 ? (

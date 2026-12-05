@@ -7,6 +7,7 @@ import {
   type HcpUsersListEnvelope,
   type HcpDeviceAssignee,
   type HcpDevice,
+  type HcpDeviceStatus,
   type CreateHcpUserDto,
   type UpdateHcpUserDto,
 } from "@/features/provider/settings/users/contracts";
@@ -26,6 +27,16 @@ export const STATUS_BADGE: Record<HcpUserStatus, string> = {
   approved: "badge-green",
   invited: "badge-amber",
   suspended: "badge-red",
+};
+
+export const DEVICE_STATUS_LABEL: Record<HcpDeviceStatus, string> = {
+  active: "Active",
+  unassigned: "Unassigned",
+};
+
+export const DEVICE_STATUS_BADGE: Record<HcpDeviceStatus, string> = {
+  active: "badge-green",
+  unassigned: "badge-slate",
 };
 
 export type Form = {
