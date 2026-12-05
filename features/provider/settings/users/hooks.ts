@@ -19,6 +19,7 @@ import {
   updateDtoFromForm,
   parseDeviceIds,
   type Form,
+  type DeviceView,
 } from "./model";
 
 type Dialog =
@@ -47,6 +48,25 @@ export function useHcpUsersModel() {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<DeviceAssignmentConflict[] | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [deviceView, setDeviceView] = useState<DeviceView>("grouped");
+  const [deviceQuery, setDeviceQueryState] = useState("");
+  const [devicePage, setDevicePage] = useState(0);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+
+  function setDeviceQuery(query: string) {
+    setDeviceQueryState(query);
+    setDevicePage(0);
+  }
+
+  function toggleGroup(key: string) {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const load = useCallback(async () => {
     if (!canManage) return;
@@ -279,6 +299,14 @@ export function useHcpUsersModel() {
     dialogError,
     conflicts,
     busy,
+    deviceView,
+    setDeviceView,
+    deviceQuery,
+    setDeviceQuery,
+    devicePage,
+    setDevicePage,
+    expandedGroups,
+    toggleGroup,
     openCreate,
     openEdit,
     openDelete,

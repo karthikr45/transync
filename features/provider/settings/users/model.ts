@@ -6,6 +6,7 @@ import {
   type HcpUserStatus,
   type HcpUsersListEnvelope,
   type HcpDeviceAssignee,
+  type HcpDevice,
   type CreateHcpUserDto,
   type UpdateHcpUserDto,
 } from "@/features/provider/settings/users/contracts";
@@ -214,6 +215,51 @@ export function assigneeLabel(users: HcpUser[], assignee: HcpDeviceAssignee): st
   if (assignee.role !== "institution") return assignee.name;
   const user = users.find((u) => u.id === assignee.id);
   return user?.institutionName || user?.companyName || assignee.name;
+}
+
+export type DeviceView = "grouped" | "flat";
+
+export const DEVICES_PAGE_SIZE = 8;
+
+export type DeviceGroup = { key: string; devices: HcpDevice[] };
+
+/**
+ * Buckets claimed devices by whoever holds them (an institute name, or a
+ * clinician's own name — they have no institute link). A device shared
+ * across several assignees appears once per distinct label; devices held
+ * by nobody go in a trailing "Unassigned" bucket. Sorted largest group
+ * first, Unassigned always last.
+ */
+export function groupDevicesByAssignee(devices: HcpDevice[], users: HcpUser[]): DeviceGroup[] {
+  const groups = new Map<string, HcpDevice[]>();
+  for (const d of devices) {
+    const labels = d.assignedTo.length
+      ? new Set(d.assignedTo.map((a) => assigneeLabel(users, a)))
+      : new Set(["Unassigned"]);
+    for (const label of labels) {
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label)!.push(d);
+    }
+  }
+  const entries = [...groups.entries()].map(([key, devs]) => ({ key, devices: devs }));
+  entries.sort((a, b) => {
+    if (a.key === "Unassigned") return 1;
+    if (b.key === "Unassigned") return -1;
+    return b.devices.length - a.devices.length;
+  });
+  return entries;
+}
+
+/** Matches a search term against device id, model and whoever holds it. */
+export function filterDevices(devices: HcpDevice[], users: HcpUser[], query: string): HcpDevice[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return devices;
+  return devices.filter((d) => {
+    if (d.deviceId.toLowerCase().includes(q)) return true;
+    if ((d.model ?? "").toLowerCase().includes(q)) return true;
+    if (d.assignedTo.length === 0) return "unassigned".includes(q);
+    return d.assignedTo.some((a) => assigneeLabel(users, a).toLowerCase().includes(q));
+  });
 }
 
 /** Trims, de-duplicates and bounds a pasted/typed list of device IDs. */

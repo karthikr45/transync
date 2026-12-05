@@ -13,7 +13,16 @@ import PhoneInputField from "@/components/PhoneInputField";
 
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
-import { ArrowLeft, Plus, HardDrive, AlertTriangle, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  HardDrive,
+  AlertTriangle,
+  Pencil,
+  Trash2,
+  ChevronDown,
+  Search,
+} from "lucide-react";
 
 import {
   FieldLabel,
@@ -24,7 +33,15 @@ import {
 } from "@/features/register/fields";
 import { selectCountry } from "@/features/register/model";
 
-import { ROLE_LABEL, STATUS_LABEL, STATUS_BADGE, assigneeLabel } from "./model";
+import {
+  ROLE_LABEL,
+  STATUS_LABEL,
+  STATUS_BADGE,
+  assigneeLabel,
+  groupDevicesByAssignee,
+  filterDevices,
+  DEVICES_PAGE_SIZE,
+} from "./model";
 import { useHcpUsersModel } from "./hooks";
 
 export default function UsersSettings() {
@@ -46,6 +63,14 @@ export default function UsersSettings() {
     dialogError,
     conflicts,
     busy,
+    deviceView,
+    setDeviceView,
+    deviceQuery,
+    setDeviceQuery,
+    devicePage,
+    setDevicePage,
+    expandedGroups,
+    toggleGroup,
     openCreate,
     openEdit,
     openDelete,
@@ -58,6 +83,15 @@ export default function UsersSettings() {
     submitAssign,
     submitAddDevices,
   } = useHcpUsersModel();
+
+  const filteredDevices = filterDevices(devices, users, deviceQuery);
+  const deviceGroups = groupDevicesByAssignee(filteredDevices, users);
+  const devicePageCount = Math.max(1, Math.ceil(filteredDevices.length / DEVICES_PAGE_SIZE));
+  const currentDevicePage = Math.min(devicePage, devicePageCount - 1);
+  const devicePageRows = filteredDevices.slice(
+    currentDevicePage * DEVICES_PAGE_SIZE,
+    currentDevicePage * DEVICES_PAGE_SIZE + DEVICES_PAGE_SIZE,
+  );
 
   return (
     <>
@@ -117,52 +151,213 @@ export default function UsersSettings() {
             </div>
           )}
 
-          <p className="text-xs text-slate-500 mb-3">
-            {devices.length} claimed device{devices.length === 1 ? "" : "s"} —{" "}
-            {devices.length - devices.filter((d) => d.assignedTo.length === 0).length} assigned,{" "}
-            {devices.filter((d) => d.assignedTo.length === 0).length} unassigned.
-          </p>
-
-          <div className="card overflow-hidden mb-4">
-            <UiTable className="w-full text-sm">
-              <caption className="sr-only">Claimed devices</caption>
-              <thead className="bg-slate-50 text-xs text-slate-500">
-                <tr>
-                  <th scope="col" className="text-left font-medium px-5 py-2">
-                    Device ID
-                  </th>
-                  <th scope="col" className="text-left font-medium px-5 py-2">
-                    Model
-                  </th>
-                  <th scope="col" className="text-left font-medium px-5 py-2">
-                    Assigned to Institute
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {devices.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="px-5 py-6 text-center text-slate-500 text-sm">
-                      No devices claimed yet. Use &ldquo;Add devices&rdquo; above.
-                    </td>
-                  </tr>
-                )}
-                {devices.map((d) => (
-                  <tr key={d.deviceId} className="border-t border-slate-100">
-                    <td className="px-5 py-2.5 text-slate-900 font-medium">{d.deviceId}</td>
-                    <td className="px-5 py-2.5 text-slate-600">{d.model || "Unregistered"}</td>
-                    <td className="px-5 py-2.5 text-slate-600">
-                      {d.assignedTo.length === 0 ? (
-                        <span className="text-slate-400">Unassigned</span>
-                      ) : (
-                        d.assignedTo.map((a) => assigneeLabel(users, a)).join(", ")
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </UiTable>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+            <p className="text-xs text-slate-500">
+              {devices.length} claimed device{devices.length === 1 ? "" : "s"} —{" "}
+              {devices.length - devices.filter((d) => d.assignedTo.length === 0).length} assigned,{" "}
+              {devices.filter((d) => d.assignedTo.length === 0).length} unassigned.
+            </p>
+            <div
+              role="group"
+              aria-label="Device view"
+              className="flex gap-1 bg-slate-100 p-1 rounded-lg"
+            >
+              <UiButton
+                type="button"
+                variant="plain"
+                aria-pressed={deviceView === "grouped"}
+                onClick={() => setDeviceView("grouped")}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+                  deviceView === "grouped"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                Grouped
+              </UiButton>
+              <UiButton
+                type="button"
+                variant="plain"
+                aria-pressed={deviceView === "flat"}
+                onClick={() => setDeviceView("flat")}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+                  deviceView === "flat"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                All devices
+              </UiButton>
+            </div>
           </div>
+
+          {devices.length > 0 && (
+            <div className="relative mb-3 max-w-xs">
+              <label htmlFor="device-search" className="sr-only">
+                Search claimed devices
+              </label>
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <UiInput
+                id="device-search"
+                type="search"
+                value={deviceQuery}
+                onChange={(e) => setDeviceQuery(e.target.value)}
+                placeholder="Search device ID, model or assignee…"
+                className="input pl-9"
+              />
+            </div>
+          )}
+
+          {devices.length === 0 ? (
+            <div className="card p-6 text-center text-slate-500 text-sm mb-4">
+              No devices claimed yet. Use &ldquo;Add devices&rdquo; above.
+            </div>
+          ) : filteredDevices.length === 0 ? (
+            <div className="card p-6 text-center text-slate-500 text-sm mb-4">
+              No devices match &ldquo;{deviceQuery}&rdquo;.
+            </div>
+          ) : deviceView === "grouped" ? (
+            <div className="space-y-2 mb-4">
+              {deviceGroups.map((group) => {
+                const expanded = expandedGroups.has(group.key);
+                return (
+                  <div key={group.key} className="card overflow-hidden">
+                    <UiButton
+                      type="button"
+                      variant="plain"
+                      aria-expanded={expanded}
+                      onClick={() => toggleGroup(group.key)}
+                      className="w-full flex items-center justify-between gap-3 px-5 py-3 text-left"
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="font-semibold text-sm text-slate-900 truncate">
+                          {group.key}
+                        </span>
+                        <span className="badge badge-slate shrink-0">
+                          {group.devices.length} device{group.devices.length === 1 ? "" : "s"}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </UiButton>
+                    {expanded && (
+                      <div className="border-t border-slate-100 max-h-64 overflow-y-auto">
+                        <UiTable className="w-full text-sm">
+                          <caption className="sr-only">Devices held by {group.key}</caption>
+                          <thead className="bg-slate-50 text-xs text-slate-500">
+                            <tr>
+                              <th scope="col" className="text-left font-medium px-5 py-2">
+                                Device ID
+                              </th>
+                              <th scope="col" className="text-left font-medium px-5 py-2">
+                                Model
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {group.devices.map((d) => (
+                              <tr key={d.deviceId} className="border-t border-slate-100">
+                                <td className="px-5 py-2 text-slate-900 font-medium">
+                                  {d.deviceId}
+                                </td>
+                                <td className="px-5 py-2 text-slate-600">
+                                  {d.model || (
+                                    <span className="text-slate-400 italic">
+                                      Not yet registered
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </UiTable>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              <div className="card overflow-hidden mb-3">
+                <UiTable className="w-full text-sm">
+                  <caption className="sr-only">Claimed devices</caption>
+                  <thead className="bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                      <th scope="col" className="text-left font-medium px-5 py-2">
+                        Device ID
+                      </th>
+                      <th scope="col" className="text-left font-medium px-5 py-2">
+                        Model
+                      </th>
+                      <th scope="col" className="text-left font-medium px-5 py-2">
+                        Assigned to Institute
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {devicePageRows.map((d) => (
+                      <tr key={d.deviceId} className="border-t border-slate-100">
+                        <td className="px-5 py-2.5 text-slate-900 font-medium">{d.deviceId}</td>
+                        <td className="px-5 py-2.5 text-slate-600">
+                          {d.model || (
+                            <span className="text-slate-400 italic">Not yet registered</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-2.5 text-slate-600">
+                          {d.assignedTo.length === 0 ? (
+                            <span className="text-slate-400">Unassigned</span>
+                          ) : (
+                            d.assignedTo.map((a) => assigneeLabel(users, a)).join(", ")
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </UiTable>
+              </div>
+              {devicePageCount > 1 && (
+                <div className="flex items-center justify-between mb-4 text-xs text-slate-500">
+                  <span>
+                    Showing {currentDevicePage * DEVICES_PAGE_SIZE + 1}–
+                    {Math.min(
+                      filteredDevices.length,
+                      currentDevicePage * DEVICES_PAGE_SIZE + DEVICES_PAGE_SIZE,
+                    )}{" "}
+                    of {filteredDevices.length}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <UiButton
+                      type="button"
+                      variant="secondary"
+                      className="btn-secondary disabled:opacity-50"
+                      disabled={currentDevicePage === 0}
+                      onClick={() => setDevicePage(currentDevicePage - 1)}
+                    >
+                      Previous
+                    </UiButton>
+                    <span className="font-semibold text-slate-700">
+                      Page {currentDevicePage + 1} of {devicePageCount}
+                    </span>
+                    <UiButton
+                      type="button"
+                      variant="secondary"
+                      className="btn-secondary disabled:opacity-50"
+                      disabled={currentDevicePage >= devicePageCount - 1}
+                      onClick={() => setDevicePage(currentDevicePage + 1)}
+                    >
+                      Next
+                    </UiButton>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
 
           <div className="card overflow-hidden">
             <UiTable className="w-full text-sm">
@@ -578,7 +773,7 @@ export default function UsersSettings() {
                         >
                           <div className="font-medium text-slate-900">{d.deviceId}</div>
                           <div className="text-xs text-slate-500">
-                            {d.model || "Unregistered"}
+                            {d.model || "Not yet registered"}
                             {d.assignedTo.length
                               ? ` · also held by ${d.assignedTo.length} other${d.assignedTo.length === 1 ? "" : "s"}`
                               : ""}
@@ -702,7 +897,7 @@ export default function UsersSettings() {
                       >
                         <div className="font-medium text-slate-900">{d.deviceId}</div>
                         <div className="text-xs text-slate-500">
-                          {d.model || "Unregistered"}
+                          {d.model || "Not yet registered"}
                           {others.length
                             ? ` · also held by ${others.length} other${others.length === 1 ? "" : "s"}`
                             : ""}
