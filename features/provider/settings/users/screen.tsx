@@ -24,7 +24,7 @@ import {
 } from "@/features/register/fields";
 import { selectCountry } from "@/features/register/model";
 
-import { ROLE_LABEL, STATUS_LABEL, STATUS_BADGE } from "./model";
+import { ROLE_LABEL, STATUS_LABEL, STATUS_BADGE, assigneeLabel } from "./model";
 import { useHcpUsersModel } from "./hooks";
 
 export default function UsersSettings() {
@@ -135,7 +135,7 @@ export default function UsersSettings() {
                     Model
                   </th>
                   <th scope="col" className="text-left font-medium px-5 py-2">
-                    Assigned to
+                    Assigned to Institute
                   </th>
                 </tr>
               </thead>
@@ -155,7 +155,7 @@ export default function UsersSettings() {
                       {d.assignedTo.length === 0 ? (
                         <span className="text-slate-400">Unassigned</span>
                       ) : (
-                        d.assignedTo.map((a) => a.name).join(", ")
+                        d.assignedTo.map((a) => assigneeLabel(users, a)).join(", ")
                       )}
                     </td>
                   </tr>
@@ -171,6 +171,9 @@ export default function UsersSettings() {
                 <tr>
                   <th scope="col" className="text-left font-medium px-5 py-2">
                     Name
+                  </th>
+                  <th scope="col" className="text-left font-medium px-5 py-2">
+                    Institute
                   </th>
                   <th scope="col" className="text-left font-medium px-5 py-2">
                     Email
@@ -207,6 +210,15 @@ export default function UsersSettings() {
                 {users.map((u) => (
                   <tr key={u.id} className="border-t border-slate-100">
                     <td className="px-5 py-3 text-slate-900 font-medium">{u.name}</td>
+                    <td className="px-5 py-3 text-slate-600">
+                      {u.role === "institution" ? (
+                        (u.institutionName ?? u.companyName) || (
+                          <span className="text-slate-400">—</span>
+                        )
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
                     <td className="px-5 py-3 text-slate-600">{u.email}</td>
                     <td className="px-5 py-3">
                       <span className="badge badge-slate">{ROLE_LABEL[u.role]}</span>
@@ -658,7 +670,8 @@ export default function UsersSettings() {
                     {conflicts.map((c) => (
                       <li key={c.deviceId}>
                         {c.deviceId} — held by{" "}
-                        {c.assignedTo.map((a) => a.name).join(", ") || "another user"}
+                        {c.assignedTo.map((a) => assigneeLabel(users, a)).join(", ") ||
+                          "another user"}
                       </li>
                     ))}
                   </ul>

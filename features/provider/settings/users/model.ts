@@ -5,6 +5,7 @@ import {
   type HcpUserRole,
   type HcpUserStatus,
   type HcpUsersListEnvelope,
+  type HcpDeviceAssignee,
   type CreateHcpUserDto,
   type UpdateHcpUserDto,
 } from "@/features/provider/settings/users/contracts";
@@ -201,6 +202,18 @@ export function parseHcpUsersList(envelope: HcpUsersListEnvelope): {
     if (parsed.success) users.push(parsed.data);
   }
   return { total: envelope.total, users, skipped: envelope.users.length - users.length };
+}
+
+/**
+ * The institution's own name (e.g. "Sakura Respiratory Clinic") for an
+ * institution assignee, falling back to their account name if none is on
+ * file. Clinicians have no institution link in this data model, so they're
+ * shown by their own name.
+ */
+export function assigneeLabel(users: HcpUser[], assignee: HcpDeviceAssignee): string {
+  if (assignee.role !== "institution") return assignee.name;
+  const user = users.find((u) => u.id === assignee.id);
+  return user?.institutionName || user?.companyName || assignee.name;
 }
 
 /** Trims, de-duplicates and bounds a pasted/typed list of device IDs. */
